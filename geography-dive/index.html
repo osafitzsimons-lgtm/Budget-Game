@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geography Deep Dive</title>
+<meta name="claude:search" content="A quick-fire revision game for Cambridge IGCSE Geography (0460). Pick topics, type an answer to each question and press Dive: right answers take you deeper into the ocean, and the background darkens as you sink past the sunlight, twilight and midnight zones. Like flashcards or a swipe-through quiz, with automatic marking, model answers and a review of missed questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful revision game, quick and encouraging, exam-accurate
+   IDEA: a dive log; every right answer takes you 100m deeper
+   PICTURE: the ocean itself: light rays, bubbles, fish, a depth gauge that tracks you
+   COLOUR and TYPE: sea blue darkening to abyss navy, aqua accent, coral for misses; Sora
+   LAYOUT: one phone-width column: counter, question card, answer bar, gauge on the right */
+:root{color-scheme:dark;--d:0;--aqua:#5fd8ec;--coral:#ff6b6b;--ink:#f2f8fc;--dim:#a9c4d6;
+ --sea:color-mix(in oklab,#2a7aa8,#020814 calc(var(--d)*100%));
+ --sea2:color-mix(in oklab,#174e74,#01040b calc(var(--d)*100%))}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow:hidden;background:var(--sea2);
+ transition:background 1.2s}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sea{position:fixed;inset:0;background:linear-gradient(180deg,var(--sea) 0%,var(--sea2) 100%);transition:background 1.2s;overflow:hidden;pointer-events:none}
+.surface{position:absolute;top:0;left:0;right:0;height:44px;opacity:calc(1 - var(--d)*1.6)}
+.rays{position:absolute;inset:-10% 0 30% 0;opacity:calc(.5 - var(--d)*.8);
+ background:repeating-linear-gradient(105deg,transparent 0 60px,rgba(255,255,255,.07) 60px 90px,transparent 90px 170px);
+ mask-image:linear-gradient(#000,transparent);-webkit-mask-image:linear-gradient(#000,transparent)}
+.bub{position:absolute;bottom:-30px;border:1.5px solid rgba(255,255,255,.35);border-radius:50%;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-115vh) translateX(14px)}}
+.fish{position:absolute;color:rgba(160,210,235,.16);animation:swim linear infinite}
+@keyframes swim{from{transform:translateX(-120px)}to{transform:translateX(calc(100vw + 120px))}}
+.fish.r{animation-name:swimr}.fish.r svg{transform:scaleX(-1)}
+@keyframes swimr{from{transform:translateX(calc(100vw + 120px))}to{transform:translateX(-120px)}}
+@media (prefers-reduced-motion:reduce){.bub,.fish{animation:none;display:none}.card{animation:none!important}}
+
+.app{position:relative;height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;
+ padding:max(14px,env(safe-area-inset-top)) 0 max(14px,env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 18px 0}
+.brand{font-weight:600;font-size:14px;color:var(--dim)}
+.pill{background:rgba(0,0,0,.35);border-radius:99px;padding:6px 14px;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.x{background:none;border:0;color:var(--dim);font-size:14px;padding:10px 4px;min-height:44px}
+.main{flex:1;display:flex;min-height:0}
+.stage{flex:1;padding:4px 10px 0 18px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column}
+.card{margin:auto 0;padding:10px 0 24px;animation:in .35s ease-out}
+.card.out{animation:out .25s ease-in forwards}
+@keyframes in{from{opacity:0;transform:translateX(50px)}}
+@keyframes out{to{opacity:0;transform:translateX(-60px)}}
+.tag{display:inline-block;background:var(--coral);color:#fff;font-weight:700;font-size:clamp(20px,5.4vw,28px);padding:6px 14px;border-radius:8px;line-height:1.2;margin-bottom:14px;transform:rotate(-1deg)}
+.topic{color:var(--aqua);font-weight:600;font-size:15px;margin:0 0 8px}
+.q{font-size:clamp(25px,6.6vw,34px);line-height:1.15;font-weight:700;margin:0 0 22px;text-wrap:balance}
+.row{display:flex;gap:10px}
+.row input{flex:1;font:inherit;font-size:17px;color:var(--ink);background:rgba(2,10,24,.55);border:1.5px solid rgba(255,255,255,.35);
+ border-radius:10px;padding:13px 14px;min-height:52px}
+.row input::placeholder{color:#9fb6c7}
+.row input:disabled{opacity:.75}
+.go{background:var(--aqua);color:#06283a;border:0;border-radius:10px;font-weight:700;font-size:18px;padding:0 22px;min-height:52px;box-shadow:0 4px 0 #2d9bb0}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #2d9bb0}
+.bar{height:6px;border-radius:9px;background:var(--aqua);margin:16px 0 14px;opacity:.85}
+.hint{font-weight:600;font-size:clamp(17px,4.6vw,21px);margin:0}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.res{border-radius:12px;padding:14px 16px;margin-top:4px;background:rgba(2,10,24,.5);border-left:5px solid var(--aqua)}
+.res.bad{border-left-color:var(--coral)}
+.res h3{margin:0 0 4px;font-size:20px}
+.res p{margin:4px 0;color:#d9e8f2}
+.res .m{color:var(--ink);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.ghost{background:none;border:1.5px solid rgba(255,255,255,.35);border-radius:10px;padding:8px 14px;min-height:44px;font-size:14px}
+.next{background:#fff;color:#06283a;border:0;border-radius:10px;padding:10px 20px;font-weight:700;min-height:44px}
+.gain{position:fixed;left:50%;top:40%;font-weight:700;font-size:44px;color:var(--aqua);pointer-events:none;animation:gain 1s ease-out forwards;transform:translateX(-50%)}
+@keyframes gain{to{opacity:0;transform:translate(-50%,-80px)}}
+
+.gauge{width:64px;flex:none;position:relative;margin:8px 8px 8px 0}
+.gauge .rail{position:absolute;right:10px;top:0;bottom:0;width:2px;background:rgba(255,255,255,.3)}
+.tick{position:absolute;right:10px;transform:translateY(-50%);font-size:12px;color:#cfe3ef;display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.tick::after{content:"";width:9px;height:2px;background:rgba(255,255,255,.5)}
+.diver{position:absolute;right:3px;width:16px;height:16px;border-radius:50%;background:var(--aqua);box-shadow:0 0 0 5px rgba(95,216,236,.25);transform:translateY(-50%);transition:top 1s cubic-bezier(.3,1.3,.5,1)}
+.now{position:absolute;right:24px;transform:translateY(-130%);font-weight:700;font-size:13px;color:var(--aqua);white-space:nowrap;transition:top 1s cubic-bezier(.3,1.3,.5,1)}
+.dots{display:flex;justify-content:center;gap:7px;padding:10px 0 4px;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}
+.dot.ok{background:var(--aqua)}.dot.no{background:var(--coral)}.dot.cur{background:#fff;transform:scale(1.3)}
+
+.menu{padding:10px 18px 30px;overflow-y:auto;flex:1}
+.menu h1{font-size:clamp(38px,11vw,54px);line-height:1.02;margin:24px 0 10px;text-wrap:balance}
+.menu .sub{color:var(--dim);margin:0 0 6px;max-width:34em}
+.menu h2{font-size:17px;margin:26px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(2,10,24,.45);border:1.5px solid rgba(255,255,255,.25);border-radius:99px;padding:8px 14px;min-height:44px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--aqua);border-color:var(--aqua);color:#06283a;font-weight:600}
+.chip small{opacity:.7;margin-left:4px}
+.start{display:block;width:100%;margin-top:30px;font-size:20px;min-height:58px}
+.best{margin-top:16px;color:var(--dim);font-size:14px}
+.big{font-size:clamp(50px,15vw,76px);font-weight:700;line-height:1;margin:8px 0 2px;color:var(--aqua);font-variant-numeric:tabular-nums}
+.zone{font-size:22px;font-weight:600;margin:0 0 14px}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin:10px 0 6px}
+.stats b{display:block;font-size:26px}.stats span{color:var(--dim);font-size:14px}
+.miss{list-style:none;padding:0;margin:0}
+.miss li{background:rgba(2,10,24,.45);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.miss .mq{font-weight:600}.miss .ma{color:#d9e8f2;font-size:15px;margin-top:4px}
+.miss .yo{color:var(--coral);font-size:14px}
+.btns{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.note{font-size:13px;color:var(--dim);margin-top:22px}
+</style>
+</head>
+<body>
+<div class="sea" aria-hidden="true">
+ <svg class="surface" viewBox="0 0 400 44" preserveAspectRatio="none"><path d="M0 0H400V22C350 10 320 34 260 24S160 8 110 22 30 30 0 18Z" fill="rgba(255,255,255,.18)"/><path d="M0 18C30 30 70 26 110 22S200 8 260 24 350 10 400 22" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2"/></svg>
+ <div class="rays"></div>
+ <div id="deco"></div>
+</div>
+<div class="app" id="app"></div>
+
+<script>
+{
+// ---------- Question bank: CIE IGCSE Geography 0460 ----------
+// a: any one of these counts (alternatives separated by |, matched from the start of a word, small typos allowed)
+// k: every group must be present (for definitions)
+const T={pop:"Population dynamics",set:"Settlements & urbanisation",tec:"Earthquakes & volcanoes",riv:"Rivers",coa:"Coasts",wea:"Weather",cli:"Climate & ecosystems",dev:"Development & globalisation",foo:"Food production & industry",tou:"Tourism",enw:"Energy & water",env:"Environmental risks"};
+const B=[];
+const Q=(t,q,a,m,k)=>B.push({t,q,a:a?a.split('|'):null,m,k:k?k.map(g=>g.split('|')):null});
+
+Q('pop','Define birth rate.',0,'The number of live births per 1,000 people per year.',['birth|born|babies','1000|1 000|thousand']);
+Q('pop','Define natural increase.',0,'Birth rate minus death rate (per 1,000 per year), ignoring migration.',['birth','death']);
+Q('pop','Give a reason for a high birth rate in a developing country.','labour|work|contracept|family planning|infant mortality|child mortality|religio|old age|look after|care for|pension|education|early marriage|tradition|cultur|status|farm','e.g. children work on farms; little access to contraception; high infant mortality so more children are born; religious or cultural beliefs; children care for parents in old age.');
+Q('pop','What term describes a population too large for the resources available?','overpopulat|over populat|over-populat','Overpopulation.');
+Q('pop','Name a pull factor that attracts migrants.','job|work|employment|pay|wage|salar|income|health|hospital|doctor|education|school|universit|safe|security|family|friends|service|quality of life|standard of living|better life|freedom|climate|housing|entertainment','e.g. more jobs, higher wages, better healthcare and education, safety, family already living there.');
+Q('pop','Name a push factor that makes people leave an area.','war|conflict|persecut|unemploy|no job|lack of job|few jobs|low wage|low pay|poverty|drought|famine|food shortage|flood|disaster|earthquake|hazard|poor health|lack of health|poor education|lack of school|crime|violen|discriminat|overcrowd|desertif|climate change','e.g. war, persecution, unemployment, poverty, drought or famine, natural disasters, poor services.');
+Q('pop','Which age groups make up the dependent population?',0,'Young dependents (under 15) and elderly dependents (65 and over).',['15|14|child|young','65|64|old|elder|retire|pension']);
+Q('pop','Name a policy used to reduce a high birth rate.','one child|one-child|two child|family planning|contracept|condom|educat|sterili|incentive|tax|fine|later marriage|marry later|women','e.g. China’s one-child policy, free contraception and family planning, educating women, incentives for small families.');
+Q('pop','Give a problem caused by an ageing population.','pension|health|hospital|care home|carer|social care|fewer worker|less worker|labour shortage|shortage of worker|workforce|tax|dependen|cost|burden|school','e.g. pension and healthcare costs rise; a smaller workforce pays more tax to support more dependents.');
+Q('pop','Describe the base of a population pyramid for a country with a high birth rate.','wide|broad|large|big','A wide (broad) base: a large proportion of young children.');
+Q('pop','Define population density.',0,'The number of people per square kilometre.',['people|population|number|person','area|km|square|sq']);
+Q('pop','Name a physical factor that leads to a sparse population.','mountain|relief|steep|high altitude|altitude|cold|hot|desert|dry|arid|drought|rainforest|forest|vegetation|infertile|poor soil|thin soil|extreme|flood|marsh|swamp|ice|isolat|remote|lack of water|no water|harsh','e.g. steep, high mountains; very hot, dry or cold climates; infertile soils; dense rainforest.');
+Q('pop','In which stage of the demographic transition model are birth and death rates both low?','4|four|5|five','Stage 4 (in some versions stage 5 too, where birth rate falls below death rate).');
+Q('pop','Give a negative impact of migration on the country migrants leave.','brain drain|skill|young|worker|labour|workforce|ageing|elderly|family|split|gender imbalance|imbalance|fewer people|depopulat','e.g. loss of young, skilled workers (“brain drain”), an ageing population left behind, families split up.');
+
+Q('set','What is the area served by a settlement called?','sphere of influence|hinterland|catchment|market area','Its sphere of influence (or hinterland).');
+Q('set','Define the site of a settlement.',0,'The actual land the settlement is built on.',['land|ground|physical|built on|location']);
+Q('set','Name a site factor that attracted early settlers.','water|river|spring|wet point|dry point|defen|hill|bridg|ford|flat|fertile|shelter|aspect|building material|wood|timber|stone|fuel|route|coast|harbour|port|resource','e.g. a reliable water supply (wet point), a dry point above floods, a defensive hill, flat land, fertile soil, a bridging point.');
+Q('set','What is the minimum number of people needed to support a service called?','threshold','The threshold population.');
+Q('set','What is the maximum distance people will travel to use a service called?','range','The range of the service.');
+Q('set','Give an example of a low-order good or service.','bread|milk|newspaper|newsagent|grocer|corner shop|convenience|post office|food|sweet|petrol|primary school|small shop|local shop|cigarette','e.g. bread, milk or a newspaper from a corner shop: bought often, cheap, short range.');
+Q('set','What is the zone at the centre of a city, with shops and offices, called?','cbd|central business district|city centre|downtown','The central business district (CBD).');
+Q('set','What is the unplanned spread of a city into the countryside called?','sprawl|urban sprawl','Urban sprawl.');
+Q('set','Define urbanisation.',0,'An increase in the proportion (percentage) of a population living in urban areas.',['proportion|percentage|increase|growth|grow|more|rise|%','urban|town|cit']);
+Q('set','Name a problem found in squatter (informal) settlements.','water|sanitation|sewage|toilet|disease|crime|overcrowd|fire|flood|landslide|electric|power|tenure|illegal|evict|pollut|rubbish|waste|unemploy|road|health|school','e.g. no clean water or sanitation leading to disease, overcrowding, fire risk, crime, building on flood-prone land.');
+Q('set','Name a way of improving squatter settlements.','self help|self-help|site and service|upgrad|rehous|clean water|standpipe|sanitation|toilet|electric|legal|tenure|land rights|low cost|loans|microfinance|ngo','e.g. self-help schemes, site-and-service schemes, upgrading with water and sanitation, giving legal land rights.');
+Q('set','Name a way to reduce traffic congestion in cities.','park and ride|park & ride|congestion charg|toll|bus lane|public transport|bus|metro|underground|tram|train|rail|cycl|bike|ring road|bypass|car shar|carpool|pedestrian|one way|one-way|parking|flexi|working from home|odd|traffic light','e.g. park and ride, congestion charging, bus lanes, a metro or tram system, cycle lanes, ring roads.');
+Q('set','What is protected open land around a city, where building is restricted, called?','green belt|greenbelt','A green belt.');
+Q('set','What is counter-urbanisation?',0,'The movement of people out of large urban areas into smaller towns, villages and rural areas.',['move|movement|migrat|leav|out of|away','rural|countryside|village|small town|smaller']);
+
+Q('tec','Name a type of plate boundary.','destructive|convergent|constructive|divergent|conservative|transform|collision','Destructive (convergent), constructive (divergent), conservative (transform) or collision.');
+Q('tec','At which type of plate boundary do plates move apart?','constructive|divergent','A constructive (divergent) boundary.');
+Q('tec','What is the point on the surface directly above where an earthquake starts?','epicentre|epicenter','The epicentre.');
+Q('tec','What is the point underground where an earthquake starts called?','focus|hypocentre|hypocenter','The focus (hypocentre).');
+Q('tec','Which scale measures the magnitude of an earthquake?','richter|moment magnitude','The Richter scale (or moment magnitude scale). The Mercalli scale measures intensity/damage instead.');
+Q('tec','Name a type of volcano.','shield|composite|strato|cinder|caldera|dome|fissure','e.g. a shield volcano (gentle sides, runny basalt lava) or a composite volcano (steep, layers of ash and lava).');
+Q('tec','Give a reason why people live near volcanoes.','fertile|soil|farm|geotherm|energy|tourism|tourist|mineral|sulphur|gold|diamond|jobs|land|family|always lived|born|cheap|rare|monitor|predict','e.g. fertile volcanic soil, geothermal energy, tourism, valuable minerals.');
+Q('tec','Name a way buildings can be designed to withstand earthquakes.','cross brac|bracing|rubber|shock absorb|base isolat|foundation|counterweight|steel|flexible|reinforced|sway|retrofit|wide base|lightweight|automatic|shutters|pyramid','e.g. rubber shock absorbers in the foundations, cross-bracing, steel frames that sway, counterweights on the roof.');
+Q('tec','What is a giant sea wave caused by an undersea earthquake called?','tsunami','A tsunami.');
+Q('tec','What is the process of a denser oceanic plate sinking beneath a continental plate?','subduct','Subduction.');
+Q('tec','Name an instrument used to detect earthquakes.','seismometer|seismograph','A seismometer (it produces a seismograph).');
+Q('tec','What is molten rock below the Earth’s surface called?','magma','Magma (called lava once it reaches the surface).');
+Q('tec','Name a way of predicting a volcanic eruption.','tiltmeter|tilt|bulg|swell|ground deform|gas|sulphur|seism|earthquake|tremor|temperature|heat|satellite|gps|monitor|thermal','e.g. tiltmeters detect the ground bulging, gas emissions are sampled, seismometers record small earthquakes, satellites measure heat.');
+
+Q('riv','Name a process of river erosion.','hydraulic|abrasion|corrasion|attrition|solution|corrosion','Hydraulic action, abrasion (corrasion), attrition or solution (corrosion).');
+Q('riv','Name a process of river transportation.','traction|saltation|suspension|solution','Traction, saltation, suspension or solution.');
+Q('riv','What is the area of land drained by a river and its tributaries?','drainage basin|catchment|river basin','A drainage basin (catchment).');
+Q('riv','What is the boundary between two drainage basins called?','watershed','The watershed.');
+Q('riv','What is the point where two rivers meet called?','confluence','A confluence.');
+Q('riv','Name a landform found in the upper course of a river.','waterfall|gorge|v shaped|v-shaped|v valley|interlocking spur|rapid|pothole|plunge pool','e.g. a waterfall, gorge, V-shaped valley, interlocking spurs, rapids or potholes.');
+Q('riv','Which landform forms when a meander is cut off?','oxbow|ox bow|ox-bow','An ox-bow lake.');
+Q('riv','What are the raised banks of deposited material along a river called?','levee|levée|levees','Levées (levees).');
+Q('riv','On which side of a meander is erosion greatest?','outer|outside','The outer bend, where the water is deepest and fastest, forming a river cliff.');
+Q('riv','What landform is created by deposition at a river mouth into a sea or lake?','delta','A delta.');
+Q('riv','Name a hard-engineering method of flood management.','dam|reservoir|levee|embankment|straighten|dredg|flood wall|wall|channel|relief channel|spillway|diversion','e.g. dams and reservoirs, raised embankments (levées), channel straightening, dredging, flood walls.');
+Q('riv','Give a cause of river flooding.','heavy rain|rain|storm|snow|melt|impermeable|saturat|urbani|concrete|tarmac|deforest|steep|monsoon|hurricane|cyclone|clay|frozen|tide|surge','e.g. prolonged or heavy rainfall, snowmelt, saturated or impermeable ground, urbanisation, deforestation.');
+Q('riv','What is the volume of water passing a point in a river per second called?','discharge','Discharge (measured in cumecs, m³/s).');
+Q('riv','Give a benefit of living on a floodplain.','fertile|silt|alluvium|flat|water supply|water|irrigat|transport|trade|fish|build','e.g. fertile alluvial soil, flat land for farming and building, water for irrigation, transport.');
+
+Q('coa','Name a process of coastal erosion.','hydraulic|wave quarr|abrasion|corrasion|attrition|solution|corrosion','Hydraulic action (wave quarrying), abrasion, attrition or solution.');
+Q('coa','Which type of wave builds up beaches?','constructive','Constructive waves: strong swash, weak backwash.');
+Q('coa','What is the movement of sediment along a coastline called?','longshore drift|long shore drift|longshore','Longshore drift.');
+Q('coa','Cave → arch → ? Name the next landform.','stack','A stack (which later erodes into a stump).');
+Q('coa','Name a landform of coastal deposition.','beach|spit|bar|tombolo|dune|salt marsh|saltmarsh|mudflat|bay head','e.g. a beach, spit, bar, tombolo or sand dunes.');
+Q('coa','Give a condition coral reefs need to grow.','warm|temperature|18|20|clear|shallow|sunlight|light|salt|saline|oxygen|clean|no sediment|wave','e.g. warm water (around 18–30°C), clear and shallow water so sunlight reaches the coral, salty unpolluted water.');
+Q('coa','Name the salt-tolerant trees that grow along tropical coastlines.','mangrove','Mangroves.');
+Q('coa','What is the movement of water up a beach after a wave breaks called?','swash','The swash (the water returning is the backwash).');
+Q('coa','Name a hard-engineering coastal defence.','sea wall|seawall|groyne|groin|rock armour|rip rap|riprap|gabion|revetment|breakwater|barrage','e.g. a sea wall, groynes, rock armour, gabions, revetments.');
+Q('coa','Name a soft-engineering coastal management method.','beach nourish|nourish|replenish|managed retreat|realignment|dune|marsh|planting|mangrove|beach reprofil|do nothing','e.g. beach nourishment, dune regeneration, managed retreat, planting mangroves.');
+Q('coa','Which landform is left at the base of a cliff as it retreats?','wave cut platform|wave-cut platform|shore platform|platform','A wave-cut platform.');
+Q('coa','What is the distance of open water a wind blows over called?','fetch','The fetch: a longer fetch gives bigger waves.');
+
+Q('wea','Name the instrument that measures air pressure.','barometer|barograph','A barometer.');
+Q('wea','Name the instrument that measures wind speed.','anemometer','An anemometer.');
+Q('wea','Name an instrument used to measure humidity.','hygrometer|wet and dry|wet & dry|dry bulb|wet bulb|psychrometer','A hygrometer (wet-and-dry bulb thermometer).');
+Q('wea','Why is a Stevenson screen painted white?',0,'To reflect the Sun’s heat, so it measures the true air temperature.',['reflect']);
+Q('wea','Why does a Stevenson screen have louvred (slatted) sides?',0,'To let air circulate freely while keeping out direct sunlight.',['air|wind|ventilat|circulat|flow']);
+Q('wea','Name a type of rainfall.','relief|orographic|convection|frontal|cyclonic','Relief (orographic), convectional or frontal.');
+Q('wea','What is a unit used to measure air pressure?','millibar|mb|hectopascal|hpa','Millibars (mb), also called hectopascals (hPa).');
+Q('wea','Name the instrument that records hours of sunshine.','campbell|sunshine recorder','A Campbell–Stokes sunshine recorder.');
+Q('wea','Name a type of cloud.','cumulus|cirrus|stratus|cumulonimbus|nimbostratus|altostratus|altocumulus|stratocumulus|cirrostratus|cirrocumulus|nimbus','e.g. cumulus, cirrus, stratus or cumulonimbus.');
+Q('wea','Name the instrument that shows wind direction.','wind vane|weather vane|windvane|vane|windsock','A wind vane.');
+Q('wea','In what units is cloud cover recorded?','okta|eighth','Oktas (eighths of the sky covered).');
+Q('wea','Name an instrument kept inside a Stevenson screen.','thermometer|maximum|minimum|six|hygrometer|wet|dry bulb','e.g. maximum–minimum thermometer, wet-and-dry bulb thermometer (hygrometer).');
+
+Q('cli','Name a layer of the tropical rainforest.','emergent|canopy|under canopy|undercanopy|understor|shrub|forest floor|floor','Emergent layer, canopy, under-canopy (understorey), shrub layer, forest floor.');
+Q('cli','Why are tropical rainforest soils infertile?','leach|wash|rapid|quick|fast|nutrient cycl|taken up|heavy rain','Heavy rain leaches nutrients out of the soil, and the nutrients that are released are quickly taken up by plants.');
+Q('cli','Name an adaptation of rainforest plants.','buttress|drip tip|drip-tip|liana|epiphyte|thin bark|smooth bark|waxy|large leaves|big leaves|tall|shallow root|fast grow','e.g. buttress roots, drip tips, lianas, epiphytes, thin smooth bark.');
+Q('cli','Give a cause of deforestation in tropical rainforests.','logging|timber|wood|cattle|ranch|farm|agricultur|crop|mining|mine|road|hep|hydro|dam|palm oil|soya|settlement|population|fuel|plantation|slash','e.g. logging for timber, cattle ranching, palm oil and soya farming, mining, roads, HEP dams.');
+Q('cli','Give an effect of tropical deforestation.','soil erosion|erosion|biodiversity|habitat|extinct|species|climate|global warming|carbon|co2|greenhouse|flood|indigenous|tribe|nutrient|rainfall|water cycle|landslide|silt|medic','e.g. loss of biodiversity, soil erosion, more CO₂ and climate change, flooding, loss of indigenous people’s land.');
+Q('cli','Why is the daily (diurnal) temperature range large in hot deserts?',0,'There is little cloud cover, so heat arrives fast in the day and escapes quickly at night.',['cloud|clear sk']);
+Q('cli','Name an adaptation of desert plants.','long root|deep root|tap root|shallow root|widespread root|wide root|spine|thorn|waxy|thick|store water|succulent|small leaves|no leaves|short life|dormant|seed|stomata|fleshy','e.g. long or widespread roots, spines instead of leaves, waxy skins, storing water (succulents), seeds that lie dormant.');
+Q('cli','Name a hot desert.','sahara|atacama|namib|kalahari|thar|arabian|mojave|sonoran|great victoria|great sandy|simpson|chihuahuan|syrian|libyan|rub al khali|gibson','e.g. the Sahara, Atacama, Namib, Kalahari or Thar.');
+Q('cli','Between which lines of latitude are most tropical rainforests found?','tropic|cancer|capricorn|23|equator','Between the Tropic of Cancer and the Tropic of Capricorn, mostly close to the Equator.');
+Q('cli','What type of rainfall happens most afternoons in the rainforest?','convection','Convectional rainfall.');
+Q('cli','Give a reason why hot deserts form around 30° north and south.','high pressure|sinking|descending|air sink|trade wind|offshore|cold current|rain shadow|continental|far from sea|inland','Air sinks at about 30°, creating high pressure, so clouds and rain rarely form (cold ocean currents and rain shadows add to this).');
+
+Q('dev','Name an indicator of development.','gdp|gni|gnp|income|wealth|life expectancy|literacy|infant mortality|hdi|human development|birth rate|death rate|doctor|calorie|water|electric|sanitation|employ|school|education|internet|phone|car','e.g. GNI per capita, life expectancy, adult literacy rate, infant mortality rate, HDI.');
+Q('dev','What does HDI stand for?',0,'Human Development Index.',['human','develop','index']);
+Q('dev','Name the three things the HDI combines.',0,'Life expectancy (health), education (years of schooling) and income (GNI per capita).',['life|health','educat|school|literacy','income|gni|gdp|wealth|standard of living|money']);
+Q('dev','Which employment sector involves extracting raw materials?','primary','The primary sector (e.g. farming, fishing, mining, forestry).');
+Q('dev','Which employment sector involves manufacturing goods?','secondary','The secondary sector.');
+Q('dev','Which employment sector provides services?','tertiary','The tertiary sector.');
+Q('dev','Which employment sector involves research, development and information?','quaternary','The quaternary sector.');
+Q('dev','Define globalisation.',0,'The increasing interconnection of the world’s countries through trade, culture, communications and investment.',['world|global|countr|international','connect|link|interconnect|interdepend|integrat|trade|together']);
+Q('dev','What is a company that operates in more than one country called?','tnc|transnational|multinational|mnc|multi national|trans national','A transnational corporation (TNC), also called a multinational.');
+Q('dev','Give an advantage of a TNC for a host country.','job|employ|investment|skill|train|infrastructure|road|tax|foreign exchange|export|multiplier|technology|wage|income|money|economy|gdp','e.g. jobs, investment, training and new skills, better infrastructure, tax income, the multiplier effect.');
+Q('dev','Give a disadvantage of a TNC for a host country.','low wage|low pay|poor working|working conditions|long hours|exploit|profit|leav|footloose|pollut|environment|child labour|unsafe|competition|local business|resource|depend','e.g. low wages and poor working conditions, profits leave the country, pollution, they can relocate (footloose).');
+Q('dev','Give an example of a job in the informal sector.','street|vendor|seller|hawker|shoe shin|shoeshin|rickshaw|recycl|waste|rubbish|scaveng|picker|domestic|maid|cleaner|market trader|tailor|repair|taxi|car wash|hairdress|food stall|beg','e.g. street vendor, shoe shiner, rickshaw puller, waste picker: no contracts, tax or regular pay.');
+
+Q('foo','Name an input to a farming system.','seed|fertili|labour|worker|machin|tractor|water|rain|sunlight|sun|soil|capital|money|animal|livestock|feed|pesticid|land|energy|fuel|knowledge|temperature|climate','e.g. seeds, fertiliser, labour, machinery, water, sunlight, capital.');
+Q('foo','What is farming to feed the farmer’s own family called?','subsistence','Subsistence farming.');
+Q('foo','What is farming to sell produce for profit called?','commercial|cash','Commercial farming.');
+Q('foo','What is farming with high inputs or outputs per hectare called?','intensive','Intensive farming.');
+Q('foo','Give a cause of food shortages.','drought|flood|war|conflict|pest|locust|disease|population|poverty|soil|erosion|climate|desertif|cyclone|hurricane|price|storage|transport|corrupt|cash crop|infertile','e.g. drought, floods, war, pests such as locusts, crop disease, rapid population growth, poverty.');
+Q('foo','What did the Green Revolution introduce?','hyv|high yield|high-yield|fertili|irrigat|pesticid|machin|tractor|new seed|seed','High-yielding varieties (HYVs) of crops like rice and wheat, with fertilisers, pesticides and irrigation.');
+Q('foo','Name a factor affecting where industry is located.','raw material|labour|worker|market|transport|road|rail|port|power|energy|electric|government|grant|capital|flat land|land|water|cheap|climate|universit|research','e.g. raw materials, labour supply, markets, transport links, power supply, government incentives.');
+Q('foo','What is an industry not tied to raw materials, free to locate anywhere, called?','footloose','A footloose industry.');
+Q('foo','Name an output of an industrial system.','product|good|waste|profit|pollut|money|income|by product|by-product|emission|smoke','e.g. finished products, profit, waste and pollution.');
+Q('foo','Name a way to increase food supply.','irrigat|gm|genetic|fertili|hyv|high yield|mechani|machin|appropriate tech|aid|green revolution|terrac|pesticid|land reform|education|fish farm|aquacult|greenhouse|hydroponic','e.g. irrigation, HYVs and GM crops, fertilisers, appropriate technology, food aid.');
+Q('foo','Give a problem caused by irrigation.','salini|salt|waterlog|water table|aquifer|deplet|run dry|river dry|shortage|expensive|cost|disease|conflict','e.g. salinisation of soil, waterlogging, depleting rivers and aquifers.');
+
+Q('tou','Give a reason for the growth of global tourism.','disposable|income|cheap|flight|budget airline|paid holiday|holiday|leisure|time|internet|online|package|transport|air travel|retire|tv|media|marketing|advert|richer|wealth','e.g. more disposable income, cheaper flights, more paid holidays, internet booking, package holidays.');
+Q('tou','Give a positive economic impact of tourism.','job|employ|income|foreign exchange|currency|infrastructure|road|airport|multiplier|tax|gdp|investment|business|money|economy|revenue','e.g. jobs, foreign exchange, tax income, improved infrastructure, the multiplier effect.');
+Q('tou','Give a negative environmental impact of tourism.','litter|rubbish|waste|pollut|erosion|footpath|coral|reef|habitat|wildlife|congestion|traffic|water shortage|noise|sewage|building|development|deforest|disturb|trampl|emission|carbon','e.g. litter, footpath erosion, damage to coral reefs and habitats, water shortages, pollution.');
+Q('tou','What is small-scale tourism that protects the environment and benefits local people called?','ecotourism|eco tourism|eco-tourism|sustainable tourism|green tourism|responsible tourism','Ecotourism (sustainable tourism).');
+Q('tou','What is tourism money that flows back out of the host country called?','leakage','Leakage, e.g. profits going to foreign-owned hotels and airlines.');
+Q('tou','Name a physical attraction for tourists.','beach|mountain|climate|sun|weather|coral|reef|wildlife|animal|waterfall|scenery|landscape|snow|ski|volcano|lake|river|forest|rainforest|desert|island|national park|coast|sea|canyon|cave','e.g. beaches, warm sunny climate, mountains, coral reefs, wildlife, waterfalls.');
+
+Q('enw','Name a renewable energy source.','solar|wind|hep|hydro|tidal|tide|wave|geotherm|biomass|biofuel|biogas|wood|fuelwood','e.g. solar, wind, HEP, tidal, geothermal, biomass.');
+Q('enw','Name a non-renewable energy source.','coal|oil|gas|nuclear|petrol|uranium|fossil|lignite|peat|diesel|shale','e.g. coal, oil, natural gas, nuclear (uranium).');
+Q('enw','Give a disadvantage of building a large HEP dam.','flood|reloc|displac|resettl|evict|ecosystem|habitat|wildlife|fish|sediment|silt|expensive|cost|earthquake|fail|burst|methane|farmland|land|disease|downstream|culture|archaeolog|heritage','e.g. flooding land and displacing people, destroying habitats, trapping sediment, very high cost.');
+Q('enw','Give a disadvantage of nuclear power.','waste|radioact|radiation|accident|meltdown|disaster|chernobyl|fukushima|leak|expensive|cost|decommission|terror|weapon|cancer|uranium|non renewable|non-renewable','e.g. radioactive waste, risk of accidents, very high building and decommissioning costs.');
+Q('enw','What is the main energy source for many rural people in low-income countries?','fuelwood|firewood|wood|biomass|charcoal|dung','Fuelwood (firewood), a form of biomass.');
+Q('enw','Name a way of increasing water supply.','dam|reservoir|well|borehole|desalin|transfer|harvest|rainwater|recycl|aquifer|groundwater|pipeline|tank|catchment|fog','e.g. dams and reservoirs, wells and boreholes, desalination, water transfer schemes, rainwater harvesting.');
+Q('enw','What is the process of removing salt from seawater called?','desalin','Desalination.');
+Q('enw','What is an underground store of water in porous rock called?','aquifer|groundwater|water table','An aquifer (groundwater store).');
+Q('enw','Name a use of water.','domestic|drink|wash|cook|clean|bath|shower|toilet|agricultur|irrigat|farm|crop|livestock|industr|manufactur|cooling|hep|hydro|power|leisure|recreation|swim','Domestic (drinking, washing), agriculture (irrigation) and industry (cooling, processing).');
+Q('enw','Name a disease linked to unsafe drinking water.','cholera|typhoid|dysentery|diarrh|bilharzia|schistosom|guinea worm|hepatitis|polio|e coli','e.g. cholera, typhoid, dysentery or diarrhoeal diseases.');
+
+Q('env','Name a greenhouse gas.','carbon dioxide|co2|methane|ch4|nitrous|nitrogen oxide|water vapour|water vapor|cfc|chlorofluoro|ozone','e.g. carbon dioxide, methane, nitrous oxide, water vapour, CFCs.');
+Q('env','Give a cause of soil erosion.','deforest|overgraz|over graz|overcultiv|over cultiv|plough|monocultur|hedgerow|tree|wind|rain|flood|steep|drought|farming|cultivat|vegetation','e.g. deforestation, overgrazing, overcultivation, ploughing up and down slopes.');
+Q('env','What is the spread of desert-like conditions into semi-arid areas called?','desertif','Desertification.');
+Q('env','Give an effect of acid rain.','tree|forest|fish|lake|acidic|building|stone|statue|weather|corrod|soil|crop|leaf|leaves|health|asthma|aluminium','e.g. kills trees and fish, acidifies lakes and soils, weathers stone buildings.');
+Q('env','Name a gas that causes acid rain.','sulphur dioxide|sulfur dioxide|so2|nitrogen oxide|nitrogen dioxide|nox|no2|sulphur|sulfur','Sulphur dioxide or nitrogen oxides, from burning fossil fuels.');
+Q('env','Give a way of reducing global warming.','renewable|solar|wind|fossil|less coal|afforest|reforest|plant tree|tree|public transport|insulat|carbon capture|ccs|electric|ev|recycl|energy efficien|nuclear|cycle|walk|kyoto|paris|carbon tax|meat','e.g. switching to renewable energy, planting trees, public transport, insulating homes, carbon capture.');
+Q('env','Give a consequence of global warming.','sea level|melt|ice|glacier|extreme weather|storm|hurricane|drought|flood|coral|bleach|extinct|species|heat|wildfire|fire|crop|famine|disease|malaria|migrat|refugee|desertif','e.g. rising sea levels, melting ice, more extreme weather, droughts, coral bleaching, species extinction.');
+Q('env','Define sustainable development.',0,'Development that meets the needs of people today without damaging the ability of future generations to meet theirs.',['future|generation|long term|long-term']);
+Q('env','Give a cause of water pollution.','sewage|fertili|nitrate|runoff|run off|industr|factory|chemical|oil|spill|mining|mine|pesticid|plastic|rubbish|waste|thermal|heavy metal|mercury|landfill|farm','e.g. untreated sewage, fertiliser runoff, industrial waste, oil spills, mining.');
+
+// ---------- Marking ----------
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9%]+/g,' ').trim();
+const lev=(a,b)=>{const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let p=Array.from({length:n+1},(_,j)=>j);
+ for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]};
+const hit=(ans,toks,alias)=>{const al=norm(alias);if(!al)return false;
+ if((' '+ans).includes(' '+al))return true;
+ if(al.length<5)return false;
+ const tol=al.length>=9?2:1,n=al.split(' ').length;
+ for(let i=0;i+n<=toks.length;i++){const w=toks.slice(i,i+n).join(' ');
+  if(lev(w,al)<=tol||(w.length>al.length&&lev(w.slice(0,al.length),al)<=tol))return true}
+ return false};
+const mark=(q,raw)=>{const ans=norm(raw),toks=ans.split(' ');
+ return q.k?q.k.every(g=>g.some(a=>hit(ans,toks,a))):q.a.some(a=>hit(ans,toks,a))};
+
+// ---------- State ----------
+const store={get(k,d){try{const v=localStorage.getItem('geodive.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+ set(k,v){try{localStorage.setItem('geodive.'+k,JSON.stringify(v))}catch(e){}}};
+let picked=new Set(store.get('topics',Object.keys(T))), len=store.get('len',10);
+let S=null; // current dive
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n.toLocaleString('en-GB')+'m';
+const zone=d=>d<200?'Sunlight zone':d<1000?'Twilight zone':d<4000?'Midnight zone':d<6000?'Abyssal zone':'Hadal zone';
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const bonus=st=>Math.min(200,25*(st-1));
+const setDepth=d=>document.documentElement.style.setProperty('--d',Math.min(1,d/6000).toFixed(3));
+
+// ---------- Decoration ----------
+{const deco=document.getElementById('deco');let h='';
+ for(let i=0;i<14;i++){const s=6+Math.random()*16;h+=`<span class="bub" style="left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${9+Math.random()*12}s;animation-delay:-${Math.random()*20}s"></span>`}
+ const fish='<svg width="70" height="34" viewBox="0 0 60 30"><path d="M6 15Q22 2 42 15Q22 28 6 15ZM42 15 58 5 54 15 58 25Z" fill="currentColor"/></svg>';
+ [[22,38,''],[64,55,' r'],[80,70,'']].forEach(([top,dur,r],i)=>h+=`<div class="fish${r}" style="top:${top}%;animation-duration:${dur}s;animation-delay:-${i*13}s">${fish}</div>`);
+ deco.innerHTML=h}
+
+// ---------- Menu ----------
+function menu(){
+ setDepth(0);
+ const best=store.get('best',0);
+ const counts={};B.forEach(q=>counts[q.t]=(counts[q.t]||0)+1);
+ app.innerHTML=`<div class="menu">
+  <p class="brand">Cambridge IGCSE Geography 0460</p>
+  <h1>Geography Deep Dive</h1>
+  <p class="sub">Type your answer and dive. Every right answer takes you 100m deeper, and answers in a row add a streak bonus. How deep can you go?</p>
+  <h2>Topics</h2>
+  <div class="chips" id="chips">
+   <button class="chip" data-all aria-pressed="${picked.size===Object.keys(T).length}">All topics</button>
+   ${Object.entries(T).map(([k,v])=>`<button class="chip" data-t="${k}" aria-pressed="${picked.has(k)}">${v}<small>${counts[k]}</small></button>`).join('')}
+  </div>
+  <h2>Dive length</h2>
+  <div class="chips" id="lens">${[10,20,30,0].map(n=>`<button class="chip" data-n="${n}" aria-pressed="${len===n}">${n?n+' questions':'Every question'}</button>`).join('')}</div>
+  <button class="go start" id="start">Dive in</button>
+  ${best?`<p class="best">Your deepest dive: ${fmt(best)} (${zone(best)})</p>`:''}
+ </div>`;
+ app.querySelector('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;
+  if(b.hasAttribute('data-all'))picked=picked.size===Object.keys(T).length?new Set():new Set(Object.keys(T));
+  else{const t=b.dataset.t;picked.has(t)?picked.delete(t):picked.add(t)}
+  store.set('topics',[...picked]);menu()};
+ app.querySelector('#lens').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;len=+b.dataset.n;store.set('len',len);menu()};
+ app.querySelector('#start').onclick=()=>{
+  const pool=B.filter(q=>picked.has(q.t));
+  if(!pool.length){const s=app.querySelector('#start');s.textContent='Pick at least one topic';s.classList.add('shake');setTimeout(()=>s.classList.remove('shake'),400);return}
+  start(shuffle(pool).slice(0,len||pool.length))};
+}
+
+// ---------- Dive ----------
+function start(qs){
+ let max=0,st=0;qs.forEach(()=>{st++;max+=100+bonus(st)});
+ S={qs,i:0,depth:0,streak:0,bestStreak:0,res:[],max};
+ app.innerHTML=`<div class="top"><button class="x" id="quit">✕ Surface</button><span class="pill" id="count"></span></div>
+  <div class="main"><div class="stage" id="stage"></div><div class="gauge" id="gauge" aria-hidden="true"></div></div>
+  <div class="dots" id="dots"></div>`;
+ app.querySelector('#quit').onclick=()=>S.res.length?end():menu();
+ const g=app.querySelector('#gauge'),step=S.max/6;
+ g.innerHTML='<div class="rail"></div>'+Array.from({length:7},(_,i)=>`<div class="tick" style="top:${i/6*100}%">${Math.round(i*step/10)*10}m</div>`).join('')
+  +'<div class="now" id="now"></div><div class="diver" id="diver"></div>';
+ swipe(app.querySelector('#stage'));
+ card();
+}
+function gauge(){const p=Math.min(100,S.depth/S.max*100)+'%';
+ app.querySelector('#diver').style.top=p;const n=app.querySelector('#now');n.style.top=p;n.textContent=S.depth?fmt(S.depth):'';setDepth(S.depth)}
+function dots(){app.querySelector('#dots').innerHTML=S.qs.length>40?'':S.qs.map((_,i)=>{const r=S.res[i];
+ return `<span class="dot ${r?(r.ok?'ok':'no'):''} ${i===S.i?'cur':''}"></span>`}).join('');
+ app.querySelector('#count').textContent=`${S.i+1} / ${S.qs.length}`}
+function card(){
+ const q=S.qs[S.i];
+ app.querySelector('#stage').innerHTML=`<div class="card" id="card">
+  ${S.i===0?'<div class="tag">Geography deep dive</div>':''}
+  <p class="topic">${esc(T[q.t])}</p>
+  <h2 class="q">${esc(q.q)}</h2>
+  <form class="row" id="f"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer…" aria-label="Your answer"><button class="go" id="dive">Dive</button></form>
+  <div class="bar"></div>
+  <div id="out"><p class="hint">Lock in your answer &amp; swipe &gt;&gt;&gt;</p></div>
+ </div>`;
+ dots();gauge();
+ const inp=app.querySelector('#ans');
+ if(matchMedia('(pointer:fine)').matches)inp.focus();
+ app.querySelector('#f').onsubmit=e=>{e.preventDefault();
+  if(S.res[S.i]){next();return}
+  if(!inp.value.trim()){inp.classList.add('shake');setTimeout(()=>inp.classList.remove('shake'),400);inp.focus();return}
+  answer(inp.value)};
+}
+function answer(raw){
+ const q=S.qs[S.i],ok=mark(q,raw);
+ S.res[S.i]={ok,raw,gain:0};
+ apply(ok);
+ app.querySelector('#ans').disabled=true;
+ app.querySelector('#dive').textContent='Next';
+ result();
+}
+function apply(ok){const r=S.res[S.i];
+ // undo any previous scoring of this question (used by the override button)
+ S.depth-=r.gain;r.gain=0;r.ok=ok;
+ // recompute streak from history
+ let st=0,bs=0;S.res.forEach(x=>{if(!x)return;st=x.ok?st+1:0;bs=Math.max(bs,st)});
+ if(ok){r.gain=100+bonus(st);S.depth+=r.gain}
+ S.streak=st;S.bestStreak=Math.max(S.bestStreak,bs);
+ gauge();dots();
+ if(ok){const g=document.createElement('div');g.className='gain';g.textContent='+'+r.gain+'m';document.body.append(g);setTimeout(()=>g.remove(),1000)}
+}
+function result(){
+ const q=S.qs[S.i],r=S.res[S.i];
+ app.querySelector('#out').innerHTML=`<div class="res ${r.ok?'':'bad'}">
+  <h3>${r.ok?(S.streak>1?`Correct · ${S.streak} in a row`:'Correct'):'Not quite'}</h3>
+  <p class="m">${esc(q.m)}</p>
+  <div class="acts">
+   <button class="next" id="nx">${S.i+1<S.qs.length?'Next question':'See my dive'}</button>
+   <button class="ghost" id="ov">${r.ok?'I was actually wrong':'I was right, count it'}</button>
+  </div></div>
+  <p class="hint" style="margin-top:14px;font-size:15px;color:var(--dim)">Swipe left or press Enter for the next one</p>`;
+ app.querySelector('#nx').onclick=next;
+ app.querySelector('#ov').onclick=()=>{apply(!r.ok);result()};
+ app.querySelector('#nx').focus();
+}
+function next(){
+ if(!S.res[S.i])return;
+ const c=app.querySelector('#card');
+ const go=()=>{if(S.i+1<S.qs.length){S.i++;card()}else end()};
+ if(c&&!matchMedia('(prefers-reduced-motion:reduce)').matches){c.classList.add('out');setTimeout(go,230)}else go();
+}
+function swipe(el){let x0=null,y0=0;
+ el.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+ el.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+  if(dx<-60&&Math.abs(dx)>Math.abs(dy)*1.3){if(S.res[S.i])next();else{const i=app.querySelector('#ans');i.classList.add('shake');setTimeout(()=>i.classList.remove('shake'),400)}}})}
+document.addEventListener('keydown',e=>{if(!S||!app.querySelector('#card'))return;
+ if((e.key==='ArrowRight'||e.key==='Enter')&&S.res[S.i]&&document.activeElement.id!=='ov'&&document.activeElement.id!=='nx'){e.preventDefault();next()}});
+
+// ---------- End ----------
+function end(){
+ const done=S.res.filter(Boolean),right=done.filter(r=>r.ok).length;
+ const prev=store.get('best',0),isBest=S.depth>prev;if(isBest)store.set('best',S.depth);
+ const missed=S.qs.map((q,i)=>({q,r:S.res[i]})).filter(x=>x.r&&!x.r.ok);
+ const last=S;S=null;setDepth(last.depth);
+ app.innerHTML=`<div class="menu">
+  <p class="brand">Dive complete</p>
+  <p class="big">${fmt(last.depth)}</p>
+  <p class="zone">${zone(last.depth)}${isBest&&last.depth?' · new deepest dive':''}</p>
+  <div class="stats"><div><b>${right}/${done.length}</b><span>correct</span></div><div><b>${last.bestStreak}</b><span>best streak</span></div><div><b>${done.length?Math.round(right/done.length*100):0}%</b><span>score</span></div></div>
+  ${missed.length?`<h2>Revise these</h2><ul class="miss">${missed.map(({q,r})=>`<li><div class="mq">${esc(q.q)}</div><div class="yo">You said: ${esc(r.raw)}</div><div class="ma">${esc(q.m)}</div></li>`).join('')}</ul>`:done.length?'<h2>Perfect dive: nothing to revise.</h2>':''}
+  <div class="btns">
+   ${missed.length?'<button class="go start" id="retry" style="margin:0">Re-dive the ones I missed</button>':''}
+   <button class="go start" id="again" style="margin:0">New dive</button>
+   <button class="ghost" id="topics">Change topics</button>
+  </div>
+  <p class="note">Marking looks for key words, so if your answer was right but worded differently, use “I was right, count it”.</p>
+ </div>`;
+ const r=app.querySelector('#retry');if(r)r.onclick=()=>start(shuffle(missed.map(x=>x.q)));
+ app.querySelector('#again').onclick=()=>{const pool=B.filter(q=>picked.has(q.t));start(shuffle(pool).slice(0,len||pool.length))};
+ app.querySelector('#topics').onclick=menu;
+}
+
+menu();
+}
+</script>
+</body>
+</html>
