@@ -176,16 +176,21 @@ const ALL=Object.keys(T);
 
 // ---------- Matching ----------
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9%&+]+/g,' ').trim();
-const lev=(a,b)=>{const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let p=Array.from({length:n+1},(_,j)=>j);
- for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]};
+// edit distance where swapping two neighbouring letters ("lahra" for "lahar") counts as one slip
+const lev=(a,b)=>{const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let q=null,p=Array.from({length:n+1},(_,j)=>j);
+ for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+  if(q&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],q[j-2]+1)}q=p;p=c}return p[n]};
 // an alias ending in $ must match a whole word (so "Niger" doesn't match "Nigeria", "UN" doesn't match "unemployment")
 // returns 0 for an exact match, 1-2 for a near-miss spelling (typo distance), or -1 for no match
+// real words that are one slip from a different answer: never treat them as typos
+const NOTYPO=new Set(['altitude','latitude']);
 const hit=(ans,toks,alias)=>{const whole=alias.endsWith('$'),al=norm(whole?alias.slice(0,-1):alias);if(!al)return -1;
  if(whole)return(' '+ans+' ').includes(' '+al+' ')?0:-1;
  if((' '+ans).includes(' '+al))return 0;
  if(al.length<5)return -1;
  const tol=al.length>=9?2:1,n=al.split(' ').length;let best=-1;
  for(let i=0;i+n<=toks.length;i++){const w=toks.slice(i,i+n).join(' ');
+  if(toks.slice(i,i+n).some(t=>NOTYPO.has(t)&&!al.split(' ').includes(t)))continue;
   const d=Math.min(lev(w,al),w.length>al.length?lev(w.slice(0,al.length),al):9);
   if(d<=tol&&(best<0||d<best))best=d}
  return best};
