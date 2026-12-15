@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Geography Krillion</title>
-<meta name="claude:search" content="A rarity-scored revision game for Cambridge IGCSE Geography (0460). Each prompt asks you to name something, and the rarer your correct answer the more it scores: Plankton 10, Schooler 30, Rare 50, Deep cut 85, and the single best answer, the Krillion, 100. Set underwater: points take you deeper and the sea darkens. Then the full answer board is revealed, a bit like a reverse Family Fortunes or Pointless.">
+<meta name="claude:search" content="A rarity-scored revision game for the Cambridge IGCSE Geography 0460 syllabus for 2027 to 2029. Each prompt asks you to name something; you get five attempts, with an optional timer, and the rarer your correct answer the more it scores: Plankton 10, Schooler 30, Rare 50, Deep cut 85, and the one best answer, the Krillion, 100. Set underwater with a depth gauge, then the full answer board is revealed, a bit like a reverse Family Fortunes or Pointless.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: playful revision game, rewards knowing the obscure answer, exam-accurate
+/* VOICE: playful revision game that rewards knowing the obscure answer; exam-accurate
    IDEA: a dive: the rarer your answer, the deeper the creature you catch and the deeper you sink
-   PICTURE: the ocean (light rays, bubbles, fish), a depth gauge, and the revealed answer board
-   COLOUR and TYPE: sea blue darkening to abyss navy; five tier colours from plankton green to krillion red; Sora
-   LAYOUT: one phone-width column: counter, prompt, answer bar, board; gauge on the right */
+   PICTURE: the ocean (light rays, bubbles, fish), a depth gauge, oxygen bubbles for attempts, the revealed answer board
+   COLOUR and TYPE: sea blue darkening to abyss navy; tier colours from plankton green to krillion red; Sora
+   LAYOUT: one phone-width column: counter, prompt, answer bar with timer, guesses, board; gauge on the right */
 :root{color-scheme:dark;--d:0;--aqua:#5fd8ec;--coral:#ff4d6d;--ink:#f2f8fc;--dim:#a9c4d6;
  --sea:color-mix(in oklab,#2a7aa8,#020814 calc(var(--d)*100%));
  --sea2:color-mix(in oklab,#174e74,#01040b calc(var(--d)*100%))}
@@ -33,7 +33,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 @keyframes swim{from{transform:translateX(-120px)}to{transform:translateX(calc(100vw + 120px))}}
 .fish.r{animation-name:swimr}.fish.r svg{transform:scaleX(-1)}
 @keyframes swimr{from{transform:translateX(calc(100vw + 120px))}to{transform:translateX(-120px)}}
-@media (prefers-reduced-motion:reduce){.bub,.fish{display:none}.card,.gain,.catch{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.bub,.fish{display:none}.card,.gain,.catch,.shake{animation:none!important}}
 
 .app{position:relative;height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:14px 0}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 18px 0}
@@ -48,19 +48,33 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 @keyframes out{to{opacity:0;transform:translateX(-60px)}}
 .tag{display:inline-block;background:var(--coral);color:#fff;font-weight:700;font-size:clamp(20px,5.4vw,28px);padding:6px 14px;border-radius:8px;line-height:1.2;margin-bottom:14px}
 .topic{color:var(--aqua);font-weight:600;font-size:15px;margin:0 0 8px}
-.q{font-size:clamp(25px,6.6vw,34px);line-height:1.15;font-weight:700;margin:0 0 22px;text-wrap:balance}
+.q{font-size:clamp(24px,6.4vw,33px);line-height:1.15;font-weight:700;margin:0 0 18px;text-wrap:balance}
 .row{display:flex;gap:10px}
 .row input{flex:1;font:inherit;font-size:17px;color:var(--ink);background:rgba(2,10,24,.55);border:1.5px solid rgba(255,255,255,.35);border-radius:10px;padding:13px 14px;min-height:52px}
 .row input::placeholder{color:#9fb6c7}
-.row input:disabled{opacity:.75}
+.row input:disabled{opacity:.6}
 .go{background:var(--aqua);color:#06283a;border:0;border-radius:10px;font-weight:700;font-size:18px;padding:0 22px;min-height:52px;box-shadow:0 4px 0 #2d9bb0}
 .go:active{transform:translateY(3px);box-shadow:0 1px 0 #2d9bb0}
-.bar{height:6px;border-radius:9px;background:var(--aqua);margin:16px 0 14px;opacity:.85}
-.hint{font-weight:600;font-size:clamp(17px,4.6vw,21px);margin:0}
+.track{height:6px;border-radius:9px;background:rgba(255,255,255,.15);margin:14px 0 10px;overflow:hidden}
+.fill{height:100%;width:100%;background:var(--aqua);border-radius:9px}
+.fill.low{background:var(--coral)}
+.status{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.o2{display:flex;gap:6px;align-items:center}
+.o2 i{width:16px;height:16px;border-radius:50%;border:2px solid var(--aqua);background:rgba(95,216,236,.35)}
+.o2 i.gone{border-color:rgba(255,255,255,.2);background:none}
+.o2 span{font-size:14px;color:var(--dim);margin-left:4px}
+.clock{font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+.clock.low{color:var(--coral)}
+.hint{font-weight:600;font-size:clamp(16px,4.4vw,20px);margin:12px 0 0}
+.msg{margin:10px 0 0;font-weight:600;min-height:1.5em}
+.msg.bad{color:#ffb3c1}
+.tries{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tries span{font-size:14px;padding:3px 10px;border-radius:99px;background:rgba(255,77,109,.18);color:#ffc9d3;text-decoration:line-through}
+.giveup{margin-top:12px}
 .shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 
-.catch{display:flex;align-items:center;gap:12px;border-radius:12px;padding:12px 14px;background:rgba(2,10,24,.55);border-left:6px solid var(--c,#888);animation:pop .4s cubic-bezier(.3,1.5,.5,1)}
+.catch{display:flex;align-items:center;gap:12px;border-radius:12px;padding:12px 14px;margin-top:12px;background:rgba(2,10,24,.55);border-left:6px solid var(--c,#888);animation:pop .4s cubic-bezier(.3,1.5,.5,1)}
 @keyframes pop{from{transform:scale(.85);opacity:0}}
 .catch b{font-size:22px;color:var(--c)}
 .catch .pts{margin-left:auto;font-size:26px;font-weight:700;color:var(--c);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -91,11 +105,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .menu h1{font-size:clamp(38px,11vw,54px);line-height:1.02;margin:20px 0 10px;text-wrap:balance}
 .menu .sub{color:var(--dim);margin:0 0 6px;max-width:34em}
 .menu h2{font-size:17px;margin:26px 0 10px}
+.menu h3{font-size:14px;color:var(--dim);font-weight:600;margin:16px 0 8px}
 .legend{display:grid;gap:6px;margin-top:14px}
 .legend div{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:rgba(2,10,24,.4);border-left:5px solid var(--c)}
 .legend b{color:var(--c)}.legend span{color:var(--dim);font-size:14px;text-align:right}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{background:rgba(2,10,24,.45);border:1.5px solid rgba(255,255,255,.25);border-radius:99px;padding:8px 14px;min-height:44px;font-size:14px}
+.chip{background:rgba(2,10,24,.45);border:1.5px solid rgba(255,255,255,.25);border-radius:99px;padding:8px 14px;min-height:44px;font-size:14px;text-align:left}
 .chip[aria-pressed=true]{background:var(--aqua);border-color:var(--aqua);color:#06283a;font-weight:600}
 .chip small{opacity:.7;margin-left:4px}
 .start{display:block;width:100%;margin-top:30px;font-size:20px;min-height:58px}
@@ -112,6 +127,27 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .btns{display:flex;flex-direction:column;gap:10px;margin-top:22px}
 .note{font-size:13px;color:var(--dim);margin-top:22px}
 </style>
+<script>
+// Question bank loader: each file in q/ calls Q(topic, prompt, tiers)
+// X(prompt, tiers) adds more accepted answers to a prompt defined earlier
+var B=[];
+function parseTiers(txt,tiers){txt.trim().split('\n').forEach(function(l){l=l.trim();if(!l)return;var k=l[0],rest=l.slice(2);
+ tiers[k]=(tiers[k]||[]).concat(rest.split(';').map(function(e){var al=e.split('|').map(function(x){return x.trim()}).filter(Boolean);return{name:al[0],al:al}}).filter(function(e){return e.name}))});return tiers}
+function Q(t,q,txt){B.push({t:t,q:q,tiers:parseTiers(txt,{})})}
+function X(q,txt){for(var i=0;i<B.length;i++)if(B[i].q===q){parseTiers(txt,B[i].tiers);return}
+ if(window.console)console.warn('X: no prompt "'+q+'"')}
+</script>
+<script src="q/1-rivers.js"></script>
+<script src="q/2-coasts.js"></script>
+<script src="q/3-ecosystems.js"></script>
+<script src="q/4-tectonics.js"></script>
+<script src="q/5-climate.js"></script>
+<script src="q/6-population.js"></script>
+<script src="q/7-cities.js"></script>
+<script src="q/8-development.js"></script>
+<script src="q/9-economies.js"></script>
+<script src="q/10-resources.js"></script>
+<script src="q/11-skills.js"></script>
 </head>
 <body>
 <div class="sea" aria-hidden="true">
@@ -119,7 +155,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
  <div class="rays"></div>
  <div id="deco"></div>
 </div>
-<div class="app" id="app"></div>
+<div class="app" id="app"><div class="menu"><h1>Geography Krillion</h1><p class="sub">Loading questions…</p></div></div>
 
 <script>
 {
@@ -128,485 +164,50 @@ const TI={p:{n:'Plankton',pts:10,c:'#9be15d',d:'the obvious one'},s:{n:'Schooler
  r:{n:'Rare',pts:50,c:'#ffd166',d:'you clearly revised'},d:{n:'Deep cut',pts:85,c:'#ff9ecf',d:'top-grade knowledge'},
  k:{n:'Krillion',pts:100,c:'#ff4d6d',d:'the one best, rarest answer'}};
 const ORDER=['p','s','r','d','k'];
+const TRIES=5;
 
-// ---------- Prompts: CIE IGCSE Geography 0460 ----------
-// Each line is a tier; answers split by ';'; within an answer, the first name is shown and the rest are accepted spellings.
-const T={pop:"Population",set:"Settlements & urbanisation",tec:"Earthquakes & volcanoes",riv:"Rivers",coa:"Coasts",wea:"Weather",cli:"Climate & ecosystems",dev:"Development",foo:"Food & industry",tou:"Tourism",enw:"Energy & water",env:"Environmental risks"};
-const B=[];
-const Q=(t,q,txt)=>{const tiers={};txt.trim().split('\n').forEach(l=>{const [k,rest]=[l.trim()[0],l.trim().slice(2)];
- tiers[k]=rest.split(';').map(e=>{const al=e.split('|').map(x=>x.trim()).filter(Boolean);return{name:al[0],al}})});B.push({t,q,tiers})};
-
-Q('pop','Name a push factor that makes people migrate.',`
-p:War|conflict|fighting;Unemployment|no jobs|lack of jobs|few jobs|lack of work
-s:Poverty|poor;Natural disasters|natural disaster|disaster|hazard;Drought;Famine|food shortage|starvation
-r:Persecution|persecuted;Poor healthcare|lack of healthcare|few doctors;Poor education|lack of schools|lack of education;Crime|violence|gangs
-d:Desertification;Discrimination;Political instability|unstable government|corruption;Climate change|sea level rise
-k:Mechanisation of farming|mechanisation|mechanization|farm machinery|machines`);
-Q('pop','Name a pull factor that attracts migrants.',`
-p:Jobs|job|employment|work;Higher wages|better pay|higher pay|wages|more money|salary
-s:Better healthcare|healthcare|hospitals|doctors;Better education|education|schools|universities
-r:Safety|safe|security|peace;Family and friends|family|friends|relatives;Better quality of life|quality of life|standard of living
-d:Freedom|religious freedom|political freedom|democracy;Entertainment|nightlife;Better climate|climate
-k:The bright lights|bright lights|glamour|city lifestyle`);
-Q('pop','Name a way a country can reduce its birth rate.',`
-p:Contraception|condoms|contraceptive|birth control;One-child policy|one child
-s:Family planning|family planning clinics;Educating women|education for women|female education|educate women|education
-r:Fines|financial penalties|tax;Incentives|rewards|bonuses|benefits;Sterilisation|sterilization|vasectomy
-d:Raising the marriage age|later marriage|marry later|marriage age;Jobs for women|women working|careers for women;Reducing infant mortality|infant mortality
-k:State pensions|pension|pensions|old age security`);
-Q('pop','Name a problem caused by an ageing population.',`
-p:Cost of pensions|pensions|pension;Healthcare costs|healthcare|health care|hospitals
-s:Fewer workers|labour shortage|smaller workforce|not enough workers|less workers;Higher taxes|tax|taxes
-r:Care homes|care home|elderly care|social care;High dependency ratio|dependency ratio|dependency|dependants
-d:Raising the retirement age|retirement age|work longer;Schools closing|school closures|empty schools;Loneliness|isolation
-k:Demographic time bomb|time bomb|pension time bomb`);
-Q('pop','Name a physical factor that leads to a low population density.',`
-p:Mountains|mountain|high altitude|altitude|steep;Desert|deserts|too dry|dry|arid|drought;Too cold|cold|ice|freezing
-s:Too hot|hot;Dense rainforest|rainforest|dense forest|forest|jungle|vegetation;Infertile soil|poor soil|infertile|thin soil
-r:Lack of water|no water|water shortage;Flooding|floods|flood;Remoteness|remote|isolated
-d:Marshland|marsh|swamp|wetland;Natural hazards|volcanoes|volcano|earthquakes|hazards;Disease|tsetse fly|malaria
-k:Permafrost`);
-Q('pop','Name a feature of a population pyramid for a low-income country.',`
-p:Wide base|broad base|wide bottom;Narrow top|thin top|small top
-s:Many children|lots of children|young population|youthful;Triangle shape|triangle|pyramid shape
-r:High birth rate;Low life expectancy|short life expectancy;Few elderly people|few elderly|few old people
-d:Concave sides|concave;High death rate;Steeply sloping sides|steep sides
-k:High infant mortality|infant mortality`);
-
-Q('set','Name a site factor for an early settlement.',`
-p:Water supply|water|river|near a river|wet point;Flat land|flat
-s:Defence|defensive|hill|high ground;Fertile soil|fertile|soil|farmland
-r:Dry point|dry land|above flood;Bridging point|bridge|crossing|ford;Shelter|sheltered
-d:Building materials|wood|timber|stone;Fuel supply|fuel|firewood;Route centre|crossroads|route|nodal point|gap town
-k:Aspect|south facing|south-facing|sunny side`);
-Q('set','Name a problem in squatter settlements.',`
-p:No clean water|clean water|water;Disease|illness
-s:Poor sanitation|sanitation|sewage|toilets|no toilets;Overcrowding|overcrowded;Crime|violence
-r:Fire|fires;No electricity|electricity|power;Flooding|floods|flood
-d:Landslides|landslide|mudslide;Eviction|evicted|illegal|no land rights|insecure tenure|bulldozed;Unemployment|underemployment
-k:Built on hazardous land|hazardous land|hazardous sites|rubbish dump|landfill|railway lines|steep slopes`);
-Q('set','Name a way to reduce traffic congestion in a city.',`
-p:Public transport|buses|bus|trains|train;Cycle lanes|cycling|bike lanes|bikes|cycle
-s:Park and ride|park & ride;Bus lanes|bus lane;Metro or tram|metro|underground|subway|tram|light rail
-r:Congestion charge|congestion charging|toll|road pricing;Ring road|bypass|ring roads;Car sharing|carpool|car pool|lift share
-d:Pedestrianisation|pedestrianization|pedestrian zones;Working from home|remote working;One-way systems|one way;Parking charges|parking restrictions|parking
-k:Odd-even number plates|odd even|odd and even|number plate|license plate|licence plate`);
-Q('set','Name a low-order good or service.',`
-p:Bread;Milk;Newspaper|newspapers
-s:Corner shop|convenience store|local shop|newsagent;Groceries|food|sweets|snacks
-r:Post office;Petrol station|petrol|fuel;Primary school
-d:Pharmacy|chemist;Cafe|pub;Launderette|laundrette|laundry
-k:Lottery ticket|lottery|scratch card`);
-Q('set','Name a high-order good or service.',`
-p:Jewellery|jewelry|rings;Cars|car|car dealer
-s:Furniture|sofa;Electrical goods|electronics|tv|television|laptop|computer
-r:Department store;Specialist hospital|hospital;University
-d:Cathedral;Airport;Football stadium|stadium;Theatre|concert hall
-k:Wedding dress|bridal shop|bridal`);
-Q('set','Name a cause of rapid urbanisation in low-income countries.',`
-p:Rural-urban migration|rural urban migration|migration|people moving to cities;Jobs in cities|jobs|work
-s:Natural increase|high birth rate|birth rate;Better services|services|healthcare|education
-r:Mechanisation of farming|mechanisation|machines;Rural poverty|poverty
-d:Industrialisation|industrialization|factories|industry;Conflict|war|refugees
-k:Shortage of farmland|land shortage|subdivision of land|land fragmentation|lack of land`);
-
-Q('tec','Name a hazard caused by a volcanic eruption.',`
-p:Lava flows|lava;Ash cloud|ash
-s:Pyroclastic flow|pyroclastic;Lahar|mudflow;Volcanic bombs|bombs|tephra|rocks
-r:Toxic gases|gas|gases|sulphur dioxide|carbon dioxide;Landslides|landslide
-d:Acid rain;Tsunami;Wildfires|fires;Volcanic lightning|lightning
-k:Jökulhlaup|jokulhlaup|glacial flood|glacial outburst`);
-Q('tec','Name a way buildings are designed to survive earthquakes.',`
-p:Steel frame|steel|reinforced concrete|reinforced;Deep foundations|strong foundations|foundations
-s:Rubber shock absorbers|rubber|shock absorbers;Cross-bracing|cross bracing|bracing
-r:Base isolation|base isolators|rollers;Counterweight|counter weight|tuned mass damper|mass damper
-d:Flexible design|flexible|sway;Shatterproof glass|shatter proof|safety glass|automatic shutters;Wide base|pyramid shape|pyramid
-k:Retrofitting|retrofit`);
-Q('tec','Name a reason why people live near volcanoes.',`
-p:Fertile soil|fertile|soil|farming
-s:Tourism|tourists;Geothermal energy|geothermal
-r:Minerals|precious minerals|gold|diamonds|sulphur|mining;Jobs|work
-d:Family ties|family|always lived|born there|tradition;Cheap land|cheap housing;Volcano is dormant|dormant|inactive|extinct|rarely erupts
-k:Confidence in monitoring|monitoring|prediction|warning systems|confidence`);
-Q('tec','Name a way of preparing for an earthquake.',`
-p:Earthquake drills|drills|practice;Emergency kit|emergency supplies|survival kit
-s:Building codes|building regulations|aseismic|earthquake proof buildings;Education|awareness
-r:Warning systems|early warning|alerts;Evacuation plans|evacuation routes|evacuation
-d:Hazard mapping|land use zoning|zoning|hazard maps|risk maps;Stockpiling supplies|stockpile|stockpiling
-k:Automatic gas shut-off valves|gas shut off|automatic gas|gas valves|shut off valves`);
-Q('tec','Name an instrument used to monitor volcanoes.',`
-p:Seismometer|seismograph
-s:Tiltmeter|tilt meter;Satellites|satellite
-r:Thermal imaging|thermal camera|infrared|heat sensor;Gas sensors|gas monitoring|gas analyser|gas samples
-d:GPS;Drones|drone
-k:Correlation spectrometer|cospec|spectrometer`);
-Q('tec','Name an effect of an earthquake.',`
-p:Buildings collapse|collapse|destroyed buildings|building damage;Deaths and injuries|deaths|death|people killed|casualties|injuries
-s:Homelessness|homeless;Fires|fire;Tsunami
-r:Disease|cholera;Landslides|landslide;Broken gas and water pipes|gas leaks|burst pipes|broken pipes
-d:Aftershocks|aftershock;Economic losses|unemployment|loss of business;Transport disrupted|roads destroyed|bridges collapse
-k:Liquefaction`);
-
-Q('riv','Name a process of river erosion.',`
-p:Hydraulic action|hydraulic
-s:Abrasion|corrasion
-r:Attrition
-d:Solution|corrosion
-k:Cavitation`);
-Q('riv','Name a process of river transportation.',`
-p:Suspension
-s:Traction
-r:Saltation
-d:Solution|dissolved
-k:Flotation|floating`);
-Q('riv','Name a landform in the upper course of a river.',`
-p:Waterfall;V-shaped valley|v shaped valley|v valley
-s:Gorge;Rapids
-r:Interlocking spurs|interlocking spur;Plunge pool
-d:Potholes|pothole
-k:Knickpoint|knick point|nick point`);
-Q('riv','Name a landform in the middle or lower course of a river.',`
-p:Meander|meanders;Oxbow lake|ox-bow lake|ox bow lake|oxbow
-s:Floodplain|flood plain;Delta
-r:Levées|levee|levees;Estuary
-d:River cliff|river cliffs;Slip-off slope|slip off slope|point bar
-k:Braided channel|braided river|braiding`);
-Q('riv','Name a cause of river flooding.',`
-p:Heavy rain|rain|rainfall|storm;Snowmelt|snow melt|melting snow
-s:Saturated ground|saturated;Impermeable rock|impermeable|clay;Deforestation
-r:Urbanisation|urbanization|concrete|tarmac|impermeable surfaces;Steep slopes|steep
-d:Monsoon;Tropical storm|hurricane|cyclone|typhoon;Dam failure|dam burst
-k:Frozen ground|frozen`);
-Q('riv','Name a way of reducing flood risk.',`
-p:Dams|dam|reservoir;Flood walls|flood wall|walls|sandbags
-s:Levées|levee|levees|embankments;Planting trees|afforestation|reforestation
-r:Channel straightening|straightening|channelisation;Dredging
-d:Flood warnings|warning;Floodplain zoning|land use zoning|zoning;Relief channel|diversion|spillway
-k:Washlands|washland|flood storage areas|managed flooding`);
-Q('riv','Name a feature of a drainage basin.',`
-p:Source;Mouth;Tributary|tributaries
-s:Confluence;Watershed
-r:Channel|river channel;Estuary
-d:Floodplain|flood plain
-k:Interfluve`);
-
-Q('coa','Name a coastal landform formed by erosion.',`
-p:Cliff|cliffs;Cave
-s:Arch;Stack
-r:Stump;Headland|headlands;Bay|bays
-d:Wave-cut platform|wave cut platform|shore platform;Wave-cut notch|notch
-k:Blowhole|blow hole|geo`);
-Q('coa','Name a coastal landform formed by deposition.',`
-p:Beach;Sand dunes|dunes|sand dune
-s:Spit
-r:Bar|sandbar;Tombolo
-d:Salt marsh|saltmarsh|mudflats|mudflat
-k:Cuspate foreland|foreland`);
-Q('coa','Name a method of coastal defence.',`
-p:Sea wall|seawall;Groynes|groyne|groins
-s:Rock armour|riprap|rip rap|boulders;Beach nourishment|nourishment|replenishment
-r:Gabions|gabion;Revetments|revetment;Offshore breakwater|breakwater
-d:Managed retreat|managed realignment|realignment;Dune regeneration|dune fencing|marram grass
-k:Cliff regrading|regrading`);
-Q('coa','Name a condition coral reefs need.',`
-p:Warm water|warm;Sunlight|light
-s:Clear water|clear;Shallow water|shallow
-r:Salt water|salty|saline;Unpolluted water|clean water|unpolluted
-d:Above 18°C|18 degrees|18;Low sediment|no sediment|no silt
-k:Well-oxygenated water|oxygen|oxygenated|wave action`);
-Q('coa','Name a benefit of mangrove forests.',`
-p:Habitat for wildlife|habitat|wildlife|biodiversity;Protect the coast|coastal protection|protection
-s:Reduce erosion|erosion;Storm surge protection|storm surge|tsunami
-r:Fishing|fish|crabs|food;Timber|wood|fuel
-d:Carbon storage|carbon sink|carbon;Trap sediment|filter pollution|filter|water quality
-k:Blue carbon`);
-Q('coa','Name a process that moves sediment at the coast.',`
-p:Longshore drift|longshore
-s:Swash;Backwash
-r:Suspension;Saltation
-d:Traction;Solution
-k:Rip current|rip currents|rip tide`);
-
-Q('wea','Name an instrument in a weather station.',`
-p:Thermometer;Rain gauge
-s:Barometer;Anemometer;Wind vane|weather vane
-r:Hygrometer|wet and dry bulb|psychrometer;Stevenson screen
-d:Max-min thermometer|maximum minimum|six's|sixs;Sunshine recorder|campbell stokes
-k:Barograph`);
-Q('wea','Name a type of cloud.',`
-p:Cumulus;Cumulonimbus
-s:Stratus;Cirrus
-r:Nimbostratus;Stratocumulus
-d:Altostratus;Altocumulus;Cirrostratus;Cirrocumulus
-k:Mammatus`);
-Q('wea','Name something recorded at a weather station.',`
-p:Temperature;Rainfall|rain|precipitation
-s:Wind speed;Wind direction;Air pressure|pressure
-r:Humidity;Sunshine hours|sunshine
-d:Cloud cover|cloud;Cloud type
-k:Visibility`);
-Q('wea','Name a feature of a Stevenson screen.',`
-p:Painted white|white;Raised on legs|legs|stand|raised
-s:Louvred sides|louvres|louvred|slats|slatted;Made of wood|wooden|wood
-r:About 1.2m off the ground|1.2m|1.2 metres|1.2|above ground;Sited over grass|grass|away from buildings
-d:Double roof|insulated roof|roof
-k:Door faces away from the sun|faces north|north facing|door`);
-Q('wea','Name a unit used in weather recording.',`
-p:Degrees Celsius|celsius|degrees;Millimetres|mm|millimeters
-s:Millibars|mb|millibar;Km/h|km per hour|kilometres per hour|mph|knots
-r:Percent|%|percentage;Hours|hours of sunshine
-d:Hectopascals|hpa;Oktas|okta
-k:Beaufort scale|beaufort`);
-
-Q('cli','Name an adaptation of rainforest plants.',`
-p:Tall trees|tall;Big leaves|large leaves
-s:Drip tips|drip tip;Buttress roots|buttress
-r:Lianas|liana|vines;Epiphytes|epiphyte|orchids|bromeliads
-d:Thin smooth bark|thin bark|smooth bark;Waxy leaves|waxy
-k:Strangler fig|strangler`);
-Q('cli','Name a cause of tropical deforestation.',`
-p:Logging|timber|wood|cutting trees;Farming|agriculture|crops
-s:Cattle ranching|cattle|ranching;Mining|mines
-r:Road building|roads;Palm oil;Slash and burn|shifting cultivation
-d:HEP dams|hydroelectric|hep|dams;Soya|soy;Settlement|housing|population growth
-k:Biofuels|biofuel|sugar cane ethanol|ethanol`);
-Q('cli','Name a layer of the tropical rainforest.',`
-p:Canopy;Forest floor|floor
-s:Emergent layer|emergent|emergents
-r:Understorey|understory|under canopy|undercanopy
-d:Shrub layer|shrub
-k:Leaf litter|litter`);
-Q('cli','Name an adaptation of desert plants.',`
-p:Spines|cactus|cacti|thorns;Store water|water storage|succulent
-s:Long roots|deep roots|tap root;Waxy skin|waxy
-r:Shallow, widespread roots|shallow roots|widespread roots|wide roots;Small or no leaves|small leaves|no leaves|few leaves
-d:Dormant seeds|dormant|seeds;Short life cycle
-k:Stomata open at night|stomata|cam`);
-Q('cli','Name a hot desert.',`
-p:Sahara
-s:Arabian;Atacama;Kalahari
-r:Namib;Thar;Mojave
-d:Sonoran;Great Victoria;Chihuahuan;Great Sandy;Simpson
-k:Rub' al Khali|rub al khali|empty quarter`);
-Q('cli','Name a feature of the equatorial (rainforest) climate.',`
-p:Hot all year|hot|high temperatures|warm;Very wet|wet|high rainfall|lots of rain|heavy rain
-s:Humid|humidity;Afternoon thunderstorms|thunderstorms|convectional rain
-r:No seasons|no distinct seasons|same all year;Small annual temperature range|small range|low range
-d:Around 27°C|27|26|28;Over 2000mm rain a year|2000
-k:Daily range bigger than annual range|diurnal range|daily range`);
-
-Q('dev','Name an indicator of development.',`
-p:GDP per capita|gdp|income|wealth;Life expectancy
-s:Literacy rate|literacy;Infant mortality rate|infant mortality;HDI|human development index
-r:GNI per capita|gni|gnp;Birth rate;Death rate
-d:Access to clean water|clean water|safe water;People per doctor|doctors per|doctors;Calorie intake|calories
-k:Gini coefficient|gini`);
-Q('dev','Name a primary sector job.',`
-p:Farmer|farming|agriculture;Fisherman|fishing|fisher
-s:Miner|mining;Forestry|lumberjack|logger|logging
-r:Quarry worker|quarrying|quarry
-d:Oil driller|oil rig|oil drilling|oil extraction;Hunter|hunting
-k:Beekeeper|beekeeping|apiarist`);
-Q('dev','Name an advantage of a TNC for its host country.',`
-p:Jobs|employment|work
-s:Investment|foreign investment|money;Skills and training|skills|training
-r:Better infrastructure|infrastructure|roads|ports;Tax revenue|taxes|tax
-d:Multiplier effect|multiplier;Technology transfer|technology|new technology
-k:Foreign exchange|foreign currency`);
-Q('dev','Name a disadvantage of a TNC for its host country.',`
-p:Low wages|low pay;Poor working conditions|sweatshops|working conditions|long hours
-s:Profits go abroad|profits leave|profits|money leaves;Pollution|environmental damage
-r:Exploitation|exploit;Child labour|child labor
-d:Footloose|can leave|relocate|pull out;Local businesses close|competition|local firms
-k:Tax avoidance|transfer pricing|tax evasion`);
-Q('dev','Name a factor that holds back development.',`
-p:War|conflict;Corruption
-s:Debt;Poor education|lack of education;Disease|hiv|aids|malaria
-r:Natural hazards|hazards|drought|floods;Landlocked|no coastline
-d:Colonial history|colonialism;Unfair trade|trade barriers|tariffs|dependence on primary products
-k:Brain drain`);
-Q('dev','Name a job in the informal sector.',`
-p:Street vendor|street seller|street trader|hawker;Shoe shiner|shoe shine
-s:Rickshaw driver|rickshaw|tuk tuk;Market trader
-r:Waste picker|rubbish picker|recycler|scavenger|recycling;Domestic worker|maid|cleaner|nanny
-d:Car washer|car wash|car guard;Tailor;Repair work|phone repair|bicycle repair|repairs
-k:Water seller|water vendor`);
-
-Q('foo','Name an input to a farm system.',`
-p:Seeds;Water|rain|rainfall|irrigation
-s:Fertiliser|fertilizer;Labour|workers;Machinery|tractors|machines
-r:Sunlight|sun;Soil;Pesticides|herbicides
-d:Capital|money|loans;Animal feed|feed;Fuel|energy
-k:Government subsidies|subsidy|subsidies`);
-Q('foo','Name an output of a farm system.',`
-p:Crops|food;Milk;Meat
-s:Eggs;Wool;Profit|money|income
-r:Manure|waste;Grain|wheat|rice|maize
-d:Pollution|runoff;Leather|hides
-k:Methane`);
-Q('foo','Name a cause of food shortages.',`
-p:Drought;War|conflict
-s:Floods|flood|flooding;Pests|locusts|insects;Poverty
-r:Crop disease|disease|blight;Population growth|overpopulation;Climate change
-d:Soil erosion|soil exhaustion|soil degradation;Growing cash crops|cash crops|export crops;Poor storage|food waste|waste
-k:Land used for biofuels|biofuels|biofuel`);
-Q('foo','Name a way to increase food production.',`
-p:Irrigation;Fertiliser|fertilizer
-s:GM crops|gm|genetically modified|gmo;Mechanisation|machinery|tractors
-r:High-yielding varieties|hyv|high yielding|high yield;Pesticides
-d:Green Revolution;Terracing|terraces;Appropriate technology
-k:Hydroponics|vertical farming|aquaponics`);
-Q('foo','Name a factor affecting where industry locates.',`
-p:Raw materials;Labour|workers|cheap labour
-s:Transport links|transport|roads|ports|rail;Market|customers
-r:Power supply|energy|electricity;Government incentives|grants|tax breaks|government
-d:Flat land|land;Water supply|water;Capital|investment
-k:Agglomeration|clustering|linked industries|science park`);
-Q('foo','Name a type of industry.',`
-p:Manufacturing;High-tech|high tech|technology
-s:Processing|food processing;Assembly|car assembly
-r:Heavy industry|steel;Light industry
-d:Cottage industry;Footloose industry|footloose
-k:Research and development|r&d|r and d|quaternary`);
-
-Q('tou','Name a reason why global tourism has grown.',`
-p:Cheaper flights|cheap flights|budget airlines;More disposable income|disposable income|more money|richer|wealth|income
-s:More paid holidays|paid holidays|holiday pay|leisure time|more free time;Internet booking|internet|online booking
-r:Package holidays|package;Better transport|faster transport|jets
-d:Social media|instagram|tv|media|advertising;Early retirement|retirement|retired
-k:Favourable exchange rates|exchange rates|exchange rate|currency`);
-Q('tou','Name a positive impact of tourism.',`
-p:Jobs|employment;Money for the economy|money|income|economy
-s:Better infrastructure|infrastructure|roads|airports;Foreign exchange|foreign currency
-r:Multiplier effect|multiplier;Tax revenue|tax|taxes
-d:Funds conservation|conservation|protects wildlife|national parks;Cultural exchange|preserve culture
-k:Reduces rural-urban migration|rural urban migration|stops migration`);
-Q('tou','Name a negative impact of tourism.',`
-p:Litter|rubbish|waste;Pollution
-s:Footpath erosion|erosion;Traffic congestion|congestion|traffic;Damage to coral reefs|coral
-r:Seasonal, low-paid jobs|seasonal|low paid;Water shortages|water;Overcrowding
-d:Loss of local culture|loss of culture|culture;Leakage;Rising house prices|house prices
-k:Commodification of culture|commodification|staged authenticity`);
-Q('tou','Name a type of tourism.',`
-p:Beach holidays|beach;Skiing|ski
-s:Ecotourism|eco tourism;City breaks|city break|city;Adventure tourism|adventure
-r:Cultural tourism|culture|heritage;Cruises|cruise
-d:Safari|wildlife;Medical tourism|medical;Business tourism|business
-k:Dark tourism|dark`);
-Q('tou','Name a physical attraction for tourists.',`
-p:Beaches|beach;Mountains|mountain
-s:Waterfalls|waterfall;Coral reefs|coral;Sunny climate|climate|sun|sunshine|weather
-r:Volcanoes|volcano;Wildlife|animals;Lakes|lake
-d:Glaciers|glacier;Caves|cave;Hot springs|geysers|geyser
-k:Northern lights|aurora`);
-
-Q('enw','Name a renewable energy source.',`
-p:Solar;Wind
-s:Hydroelectric power|hep|hydro|hydroelectric;Tidal
-r:Geothermal;Wave
-d:Biomass|biofuel|biogas;Fuelwood|wood
-k:Ocean thermal|otec`);
-Q('enw','Name a non-renewable energy source.',`
-p:Coal;Oil|petroleum
-s:Natural gas|gas;Nuclear|uranium
-r:Shale gas|fracking
-d:Lignite;Peat
-k:Tar sands|oil sands|bitumen`);
-Q('enw','Name a disadvantage of a large HEP dam.',`
-p:Floods land|flooding|flood;Expensive|cost
-s:People displaced|displaced|relocation|relocated|resettled|evicted;Habitats destroyed|habitat|wildlife|ecosystems
-r:Blocks fish migration|fish;Traps sediment|sediment|silt
-d:Reservoir-induced earthquakes|earthquakes|induced seismicity;Dam failure|collapse;Methane emissions|methane|greenhouse gas
-k:Conflict between countries|conflict|water wars|transboundary`);
-Q('enw','Name a way to increase water supply.',`
-p:Dams and reservoirs|dams|dam|reservoir;Wells|well
-s:Desalination;Boreholes|borehole;Rainwater harvesting|rainwater
-r:Water transfer|transfer|pipeline;Recycling water|recycle|grey water|greywater
-d:Tapping aquifers|aquifers|aquifer|groundwater;Fixing leaks|leaks;Cloud seeding
-k:Fog harvesting|fog nets|fog catcher|fog`);
-Q('enw','Name a water-borne disease.',`
-p:Cholera;Diarrhoea|diarrhea
-s:Typhoid;Dysentery
-r:Hepatitis A|hepatitis;Polio
-d:Bilharzia|schistosomiasis;Giardiasis|giardia
-k:Guinea worm|dracunculiasis`);
-Q('enw','Name a use of water.',`
-p:Drinking|drink;Washing|showering|bathing|cleaning
-s:Irrigation|farming|crops;Industry|factories|manufacturing
-r:Cooking;Livestock|animals;Hydroelectric power|hep|hydroelectric|electricity
-d:Cooling power stations|cooling;Recreation|swimming|leisure
-k:Fracking|hydraulic fracturing`);
-
-Q('env','Name a greenhouse gas.',`
-p:Carbon dioxide|co2
-s:Methane
-r:Water vapour|water vapor;Nitrous oxide
-d:CFCs|cfc|chlorofluorocarbons;Ozone
-k:Sulphur hexafluoride|sf6|sulfur hexafluoride`);
-Q('env','Name an effect of global warming.',`
-p:Rising sea levels|sea level rise|sea levels;Melting ice|ice melting|glaciers melting|ice caps
-s:Extreme weather|more storms|hurricanes;Droughts|drought;Flooding|floods
-r:Coral bleaching|coral;Extinction|species loss;Wildfires|fires
-d:Spread of disease|malaria;Crop failure|lower yields|famine;Climate refugees|migration
-k:Slowing ocean currents|thermohaline|gulf stream|ocean currents`);
-Q('env','Name a cause of soil erosion.',`
-p:Deforestation;Heavy rain|rain|water;Wind
-s:Overgrazing;Overcultivation|over cultivation
-r:Ploughing downhill|ploughing|plowing;Monoculture
-d:Removing hedgerows|hedgerows;Steep slopes|slopes
-k:Compaction by machinery|compaction`);
-Q('env','Name a way of reducing soil erosion.',`
-p:Planting trees|trees|afforestation|reforestation
-s:Terracing|terraces;Contour ploughing|contour
-r:Crop rotation;Windbreaks|shelterbelts|hedges
-d:Strip farming|strip cropping|intercropping;Stone lines|bunds|magic stones
-k:Mulching|mulch`);
-Q('env','Name a cause of water pollution.',`
-p:Sewage;Industrial waste|factory waste|industry|chemicals
-s:Fertiliser runoff|fertilizer|fertiliser;Oil spills|oil
-r:Plastic;Pesticides;Mining
-d:Thermal pollution|hot water|cooling water;Acid mine drainage
-k:Microplastics`);
-Q('env','Name an effect of acid rain.',`
-p:Kills trees|trees|forests|forest
-s:Kills fish|fish;Acidic lakes|lakes|rivers
-r:Damages buildings|buildings|statues|limestone|stone;Acidic soils|soil
-d:Leaches nutrients|nutrients|aluminium|aluminum;Breathing problems|asthma|breathing|health
-k:Corrodes metal|metal|rusting|corrosion`);
-Q('env','Name a way of reducing global warming.',`
-p:Renewable energy|renewables|solar|wind;Planting trees|trees|afforestation|reforestation
-s:Electric cars|electric vehicles|ev;Public transport|cycling|walking
-r:Recycling|recycle;Insulating homes|insulation|insulate|energy efficiency
-d:Carbon tax|carbon trading|carbon credits;International agreements|paris|kyoto
-k:Carbon capture and storage|carbon capture|ccs`);
+// ---------- Topics: Cambridge IGCSE Geography 0460, exams 2027–2029 ----------
+const GROUPS=[
+ ['Paper 1: Physical geography',[['riv','1 Changing river environments'],['coa','2 Changing coastal environments'],['eco','3 Changing ecosystems'],['tec','4 Tectonic hazards'],['cli','5 Climate change']]],
+ ['Paper 2: Human geography',[['pop','6 Changing populations'],['urb','7 Changing towns and cities'],['dev','8 Development'],['econ','9 Changing economies'],['res','10 Resource provision']]],
+ ['All papers',[['ski','Geographical skills and fieldwork']]]];
+const T={};GROUPS.forEach(([,ts])=>ts.forEach(([k,v])=>T[k]=v));
+const ALL=Object.keys(T);
 
 // ---------- Matching ----------
-const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9%&]+/g,' ').trim();
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9%&+]+/g,' ').trim();
 const lev=(a,b)=>{const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let p=Array.from({length:n+1},(_,j)=>j);
  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]};
-const hit=(ans,toks,alias)=>{const al=norm(alias);if(!al)return false;
- if((' '+ans).includes(' '+al))return true;
- if(al.length<5)return false;
- const tol=al.length>=9?2:1,n=al.split(' ').length;
+// an alias ending in $ must match a whole word (so "Niger" doesn't match "Nigeria", "UN" doesn't match "unemployment")
+// returns 0 for an exact match, 1-2 for a near-miss spelling (typo distance), or -1 for no match
+const hit=(ans,toks,alias)=>{const whole=alias.endsWith('$'),al=norm(whole?alias.slice(0,-1):alias);if(!al)return -1;
+ if(whole)return(' '+ans+' ').includes(' '+al+' ')?0:-1;
+ if((' '+ans).includes(' '+al))return 0;
+ if(al.length<5)return -1;
+ const tol=al.length>=9?2:1,n=al.split(' ').length;let best=-1;
  for(let i=0;i+n<=toks.length;i++){const w=toks.slice(i,i+n).join(' ');
-  if(lev(w,al)<=tol||(w.length>al.length&&lev(w.slice(0,al.length),al)<=tol))return true}
- return false};
-// returns {tier, name} for the best-matching answer (longest matching spelling wins), or null
+  const d=Math.min(lev(w,al),w.length>al.length?lev(w.slice(0,al.length),al):9);
+  if(d<=tol&&(best<0||d<best))best=d}
+ return best};
+// best-matching board answer: exact matches beat typo matches; then the closest, then the longest spelling
 const judge=(q,raw)=>{const ans=norm(raw),toks=ans.split(' ');let best=null;
- for(const t of ORDER)(q.tiers[t]||[]).forEach(e=>e.al.forEach(a=>{const L=norm(a).length;
-  if((!best||L>best.L)&&hit(ans,toks,a))best={tier:t,name:e.name,L}}));
+ for(const t of ORDER)(q.tiers[t]||[]).forEach(e=>e.al.forEach(a=>{const d=hit(ans,toks,a);if(d<0)return;
+  const L=norm(a.replace(/\$$/,'')).length;
+  if(!best||d<best.d||(d===best.d&&L>best.L))best={tier:t,name:e.name,L,d}}));
  return best};
 
 // ---------- State ----------
 const store={get(k,d){try{const v=localStorage.getItem('krill.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
  set(k,v){try{localStorage.setItem('krill.'+k,JSON.stringify(v))}catch(e){}}};
-let picked=new Set(store.get('topics',Object.keys(T)).filter(k=>T[k])), len=store.get('len',10);
-let S=null;
+let picked=new Set(store.get('topics2',ALL).filter(k=>T[k])), len=store.get('len',10), timer=store.get('timer',0);
+let S=null,tick=null;
 const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const setDepth=f=>document.documentElement.style.setProperty('--d',Math.max(0,Math.min(1,f)).toFixed(3));
 const krill=q=>q.tiers.k?q.tiers.k[0].name:'';
+const stopClock=()=>{if(tick){clearInterval(tick);tick=null}};
+const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 {const deco=document.getElementById('deco');let h='';
  for(let i=0;i<14;i++){const s=6+Math.random()*16;h+=`<span class="bub" style="left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${9+Math.random()*12}s;animation-delay:-${Math.random()*20}s"></span>`}
@@ -616,29 +217,31 @@ const krill=q=>q.tiers.k?q.tiers.k[0].name:'';
 
 // ---------- Menu ----------
 function menu(){
- setDepth(0);S=null;
+ stopClock();setDepth(0);S=null;
  const best=store.get('best',null);
  const counts={};B.forEach(q=>counts[q.t]=(counts[q.t]||0)+1);
+ const chip=(attr,on,label)=>`<button class="chip" ${attr} aria-pressed="${on}">${label}</button>`;
  app.innerHTML=`<div class="menu">
-  <p class="brand">Cambridge IGCSE Geography 0460</p>
+  <p class="brand">Cambridge IGCSE Geography 0460 · exams 2027–2029</p>
   <h1>Geography Krillion</h1>
-  <p class="sub">Name something. Any right answer scores, but the rarer it is, the deeper you dive. Find the one best answer for a Krillion.</p>
+  <p class="sub">Name something. You get ${TRIES} attempts to land an answer on the board, and the rarer it is, the deeper you dive. Find the one best answer for a Krillion.</p>
   <div class="legend">${ORDER.map(t=>`<div style="--c:${TI[t].c}"><b>${TI[t].n} · ${TI[t].pts}</b><span>${TI[t].d}</span></div>`).join('')}</div>
   <h2>Topics</h2>
-  <div class="chips" id="chips">
-   <button class="chip" data-all aria-pressed="${picked.size===Object.keys(T).length}">All topics</button>
-   ${Object.entries(T).map(([k,v])=>`<button class="chip" data-t="${k}" aria-pressed="${picked.has(k)}">${v}<small>${counts[k]}</small></button>`).join('')}
-  </div>
+  <div class="chips">${chip('data-all',picked.size===ALL.length,`All topics<small>${B.length}</small>`)}</div>
+  ${GROUPS.map(([g,ts])=>`<h3>${g}</h3><div class="chips">${ts.map(([k,v])=>chip(`data-t="${k}"`,picked.has(k),`${v}<small>${counts[k]||0}</small>`)).join('')}</div>`).join('')}
   <h2>Dive length</h2>
-  <div class="chips" id="lens">${[6,10,20,0].map(n=>`<button class="chip" data-n="${n}" aria-pressed="${len===n}">${n?n+' prompts':'Every prompt'}</button>`).join('')}</div>
+  <div class="chips" id="lens">${[5,10,20,0].map(n=>chip(`data-n="${n}"`,len===n,n?n+' prompts':'Every prompt')).join('')}</div>
+  <h2>Timer</h2>
+  <div class="chips" id="tms">${[0,30,60,90].map(n=>chip(`data-s="${n}"`,timer===n,n?n+' seconds a prompt':'No timer')).join('')}</div>
   <button class="go start" id="start">Dive in</button>
   ${best?`<p class="best">Your best: ${best.pts} points from ${best.n} prompts (${best.k} Krillion${best.k===1?'':'s'})</p>`:''}
  </div>`;
- app.querySelector('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;
-  if(b.hasAttribute('data-all'))picked=picked.size===Object.keys(T).length?new Set():new Set(Object.keys(T));
-  else{const t=b.dataset.t;picked.has(t)?picked.delete(t):picked.add(t)}
-  store.set('topics',[...picked]);menu()};
- app.querySelector('#lens').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;len=+b.dataset.n;store.set('len',len);menu()};
+ app.querySelector('.menu').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;
+  if(b.hasAttribute('data-all'))picked=picked.size===ALL.length?new Set():new Set(ALL);
+  else if(b.dataset.t){const t=b.dataset.t;picked.has(t)?picked.delete(t):picked.add(t)}
+  else if(b.dataset.n!=null){len=+b.dataset.n;store.set('len',len)}
+  else if(b.dataset.s!=null){timer=+b.dataset.s;store.set('timer',timer)}
+  store.set('topics2',[...picked]);const y=app.querySelector('.menu').scrollTop;menu();app.querySelector('.menu').scrollTop=y};
  app.querySelector('#start').onclick=()=>{
   const pool=B.filter(q=>picked.has(q.t));
   if(!pool.length){const s=app.querySelector('#start');s.textContent='Pick at least one topic';s.classList.add('shake');setTimeout(()=>s.classList.remove('shake'),400);return}
@@ -651,7 +254,7 @@ function start(qs){
  app.innerHTML=`<div class="top"><button class="x" id="quit">✕ Surface</button><span class="pill" id="count"></span></div>
   <div class="main"><div class="stage" id="stage"></div><div class="gauge" id="gauge" aria-hidden="true"></div></div>
   <div class="dots" id="dots"></div>`;
- app.querySelector('#quit').onclick=()=>S.res.some(Boolean)?end():menu();
+ app.querySelector('#quit').onclick=()=>{stopClock();S.res.some(r=>r&&r.done)?end():menu()};
  const g=app.querySelector('#gauge'),step=S.max/6;
  g.innerHTML='<div class="rail"></div>'+Array.from({length:7},(_,i)=>`<div class="tick" style="top:${i/6*100}%">${Math.round(i*step)}m</div>`).join('')
   +'<div class="now" id="now"></div><div class="diver" id="diver"></div>';
@@ -661,71 +264,100 @@ function start(qs){
 function gauge(){const f=S.pts/S.max,p=Math.min(100,f*100)+'%';
  app.querySelector('#diver').style.top=p;const n=app.querySelector('#now');n.style.top=p;n.textContent=S.pts?S.pts+'m':'';setDepth(f)}
 function dots(){app.querySelector('#dots').innerHTML=S.qs.length>40?'':S.qs.map((_,i)=>{const r=S.res[i];
- return `<span class="dot ${i===S.i?'cur':''}" ${r&&i!==S.i?`style="background:${r.tier?TI[r.tier].c:'rgba(255,255,255,.12)'}"`:''}></span>`}).join('');
+ return `<span class="dot ${i===S.i?'cur':''}" ${r&&r.done&&i!==S.i?`style="background:${r.tier?TI[r.tier].c:'rgba(255,255,255,.12)'}"`:''}></span>`}).join('');
  app.querySelector('#count').textContent=`${S.i+1} / ${S.qs.length} · ${S.pts} pts`}
 function card(){
+ stopClock();
  const q=S.qs[S.i];
+ S.res[S.i]={raw:'',tier:null,name:null,claimed:false,misses:[],done:false,left:timer};
  app.querySelector('#stage').innerHTML=`<div class="card" id="card">
   ${S.i===0?'<div class="tag">Geography Krillion</div>':''}
   <p class="topic">${esc(T[q.t])}</p>
   <h2 class="q">${esc(q.q)}</h2>
   <form class="row" id="f"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer…" aria-label="Your answer"><button class="go" id="dive">Dive</button></form>
-  <div class="bar"></div>
-  <div id="out"><p class="hint">Lock in your answer &amp; swipe &gt;&gt;&gt;</p></div>
+  <div class="track"><div class="fill" id="fill"></div></div>
+  <div class="status"><div class="o2" id="o2"></div><span class="clock" id="clock"></span></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <div class="tries" id="tries"></div>
+  <div id="out"><button class="ghost giveup" id="give">Show me the board</button><p class="hint">Lock in your answer &amp; swipe &gt;&gt;&gt;</p></div>
  </div>`;
- dots();gauge();
+ dots();gauge();o2();
  const inp=app.querySelector('#ans');
  if(matchMedia('(pointer:fine)').matches)inp.focus();
  app.querySelector('#f').onsubmit=e=>{e.preventDefault();
-  if(S.res[S.i]){next();return}
+  if(S.res[S.i].done){next();return}
   if(!inp.value.trim()){nudge();return}
-  answer(inp.value)};
+  guess(inp.value)};
+ app.querySelector('#give').onclick=()=>finish();
+ if(timer){const r=S.res[S.i],t0=Date.now();clock();
+  tick=setInterval(()=>{r.left=Math.max(0,timer-(Date.now()-t0)/1000);clock();if(r.left<=0)finish('time')},200)}
+ else{app.querySelector('#fill').style.width='100%'}
 }
-function nudge(){const i=app.querySelector('#ans');i.classList.add('shake');setTimeout(()=>i.classList.remove('shake'),400);i.focus()}
-function answer(raw){
- const q=S.qs[S.i],m=judge(q,raw);
- S.res[S.i]={raw,tier:m?m.tier:null,name:m?m.name:null,claimed:false};
- score();
- app.querySelector('#ans').disabled=true;
+function o2(){const r=S.res[S.i],left=TRIES-r.misses.length;
+ app.querySelector('#o2').innerHTML=Array.from({length:TRIES},(_,i)=>`<i class="${i<left?'':'gone'}"></i>`).join('')+`<span>${left} attempt${left===1?'':'s'} left</span>`}
+function clock(){const r=S.res[S.i],f=r.left/timer,low=r.left<=Math.min(10,timer/4);
+ const fill=app.querySelector('#fill'),c=app.querySelector('#clock');if(!fill)return;
+ fill.style.width=(f*100)+'%';fill.classList.toggle('low',low);c.textContent=Math.ceil(r.left)+'s';c.classList.toggle('low',low)}
+function nudge(){const i=app.querySelector('#ans');if(!i||i.disabled)return;i.classList.add('shake');setTimeout(()=>i.classList.remove('shake'),400);i.focus()}
+function guess(raw){
+ const q=S.qs[S.i],r=S.res[S.i],inp=app.querySelector('#ans'),msg=app.querySelector('#msg');
+ if(r.misses.some(m=>norm(m)===norm(raw))){msg.className='msg bad';msg.textContent='You already tried that one';nudge();return}
+ const m=judge(q,raw);
+ if(m){r.raw=raw;r.tier=m.tier;r.name=m.name;finish();return}
+ r.misses.push(raw);o2();
+ app.querySelector('#tries').innerHTML=r.misses.map(x=>`<span>${esc(x)}</span>`).join('');
+ inp.value='';
+ if(r.misses.length>=TRIES){finish();return}
+ const left=TRIES-r.misses.length;
+ msg.className='msg bad';msg.textContent=`Not on the board. ${left} attempt${left===1?'':'s'} left`;
+ nudge();
+}
+function finish(why){
+ const r=S.res[S.i];if(r.done)return;
+ stopClock();r.done=true;r.time=why==='time';
+ const inp=app.querySelector('#ans');inp.disabled=true;
  app.querySelector('#dive').textContent='Next';
- reveal();
- if(m){const g=document.createElement('div');g.className='gain';g.style.color=TI[m.tier].c;g.textContent='+'+TI[m.tier].pts;document.body.append(g);setTimeout(()=>g.remove(),1100)}
+ app.querySelector('#msg').textContent='';
+ score();reveal();
+ if(r.tier){const g=document.createElement('div');g.className='gain';g.style.color=TI[r.tier].c;g.textContent='+'+TI[r.tier].pts;document.body.append(g);setTimeout(()=>g.remove(),1100)}
 }
-function score(){S.pts=S.res.reduce((s,r)=>s+(r&&r.tier?TI[r.tier].pts:0),0);gauge();dots()}
+function score(){S.pts=S.res.reduce((s,r)=>s+(r&&r.done&&r.tier?TI[r.tier].pts:0),0);gauge();dots()}
 function reveal(){
  const q=S.qs[S.i],r=S.res[S.i],t=r.tier?TI[r.tier]:null;
+ const why=r.time?'Out of time':r.misses.length>=TRIES?'Out of attempts':'Board revealed';
  app.querySelector('#out').innerHTML=`
-  ${t?`<div class="catch" style="--c:${t.c}"><div><b>${t.n}</b><small>${esc(r.name)}${r.claimed?' (counted by you)':''}</small></div><span class="pts">+${t.pts}</span></div>`
-     :`<div class="catch" style="--c:#8aa"><div><b>Not on the board</b><small>“${esc(r.raw)}” scores 0</small></div><span class="pts">+0</span></div>`}
+  ${t?`<div class="catch" style="--c:${t.c}"><div><b>${t.n}</b><small>${esc(r.name)}${r.claimed?' (counted by you)':''}${r.misses.length&&!r.claimed?` · found on attempt ${r.misses.length+1}`:''}</small></div><span class="pts">+${t.pts}</span></div>`
+     :`<div class="catch" style="--c:#8aa"><div><b>${why}</b><small>Nothing landed on the board this time</small></div><span class="pts">+0</span></div>`}
   <div class="board">${ORDER.filter(k=>q.tiers[k]).map(k=>`<div class="tier" style="--c:${TI[k].c}"><h4><span>${TI[k].n}</span><span>${TI[k].pts}</span></h4>
    <div class="ans">${q.tiers[k].map(e=>`<span class="${r.tier===k&&r.name===e.name?'me':''}">${esc(e.name)}</span>`).join('')}</div></div>`).join('')}</div>
   <div class="acts">
    <button class="next" id="nx">${S.i+1<S.qs.length?'Next prompt':'See my dive'}</button>
-   ${!r.tier?'<button class="ghost" id="ov">My answer is valid: give me Plankton (10)</button>':r.claimed?'<button class="ghost" id="ov">Undo</button>':''}
+   ${!r.tier&&r.misses.length?'<button class="ghost" id="ov">One of mine was right: give me Plankton (10)</button>':r.claimed?'<button class="ghost" id="ov">Undo</button>':''}
   </div>`;
  app.querySelector('#nx').onclick=next;
  const ov=app.querySelector('#ov');
- if(ov)ov.onclick=()=>{if(r.claimed){r.tier=null;r.name=null;r.claimed=false}else{r.tier='p';r.name=r.raw;r.claimed=true}score();reveal()};
+ if(ov)ov.onclick=()=>{if(r.claimed){r.tier=null;r.name=null;r.claimed=false}else{r.tier='p';r.name=r.misses[r.misses.length-1];r.raw=r.name;r.claimed=true}score();reveal()};
  app.querySelector('#nx').focus({preventScroll:true});
 }
 function next(){
- if(!S||!S.res[S.i])return;
+ if(!S||!S.res[S.i]||!S.res[S.i].done)return;
  const c=app.querySelector('#card');
  const go=()=>{if(S.i+1<S.qs.length){S.i++;card()}else end()};
- if(c&&!matchMedia('(prefers-reduced-motion:reduce)').matches){c.classList.add('out');setTimeout(go,230)}else go();
+ if(c&&!reduced()){c.classList.add('out');setTimeout(go,230)}else go();
 }
 function swipe(el){let x0=null,y0=0;
  el.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
  el.addEventListener('touchend',e=>{if(x0==null||!S)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
-  if(dx<-60&&Math.abs(dx)>Math.abs(dy)*1.3){if(S.res[S.i])next();else nudge()}})}
+  if(dx<-60&&Math.abs(dx)>Math.abs(dy)*1.3){if(S.res[S.i].done)next();else nudge()}})}
 document.addEventListener('keydown',e=>{if(!S||!app.querySelector('#card'))return;
  const id=document.activeElement&&document.activeElement.id;
- if((e.key==='ArrowRight'||e.key==='Enter')&&S.res[S.i]&&id!=='ov'&&id!=='nx'){e.preventDefault();next()}});
+ if((e.key==='ArrowRight'||e.key==='Enter')&&S.res[S.i].done&&id!=='ov'&&id!=='nx'){e.preventDefault();next()}});
 
 // ---------- End ----------
 function end(){
+ stopClock();
  const last=S;S=null;
- const done=last.qs.map((q,i)=>({q,r:last.res[i]})).filter(x=>x.r);
+ const done=last.qs.map((q,i)=>({q,r:last.res[i]})).filter(x=>x.r&&x.r.done);
  const n=done.length,cnt={};ORDER.forEach(t=>cnt[t]=0);let zero=0;
  done.forEach(({r})=>r.tier?cnt[r.tier]++:zero++);
  const prev=store.get('best',null),avg=n?last.pts/n:0;
@@ -740,13 +372,14 @@ function end(){
   <div class="stats">${ORDER.map(t=>`<div style="--c:${TI[t].c}"><b>${cnt[t]}</b><span>${TI[t].n}</span></div>`).join('')}<div style="--c:#8aa"><b>${zero}</b><span>Missed</span></div></div>
   <h2>Your catches</h2>
   <ul class="log">${done.map(({q,r})=>{const t=r.tier?TI[r.tier]:null;
+   const said=r.tier?`“${esc(r.raw||r.name)}”`:r.misses.length?r.misses.map(m=>`“${esc(m)}”`).join(', '):'nothing';
    return `<li style="--c:${t?t.c:'#8aa'}"><div class="mq">${esc(q.q)}</div>
-    <div class="yo">You said “${esc(r.raw)}”: <b>${t?t.n+' +'+t.pts:'not on the board'}</b></div>
+    <div class="yo">You said ${said}: <b>${t?t.n+' +'+t.pts:r.time?'out of time':'not on the board'}</b></div>
     ${r.tier!=='k'?`<div class="kr">Krillion: <b>${esc(krill(q))}</b></div>`:''}</li>`}).join('')}</ul>
   <div class="btns">
    ${missed.length?'<button class="go start" id="retry" style="margin:0">Hunt the Krillions I missed</button>':''}
    <button class="go start" id="again" style="margin:0">New dive</button>
-   <button class="ghost" id="topics">Change topics</button>
+   <button class="ghost" id="topics">Change topics or timer</button>
   </div>
   <p class="note">The rarity tiers are a guide to how often students give each answer, not mark-scheme points. If a correct answer isn’t on the board, you can claim Plankton for it.</p>
  </div>`;
