@@ -17,9 +17,20 @@ describe('markTyped', () => {
   it.each([
     ['saat', 'saat'], ['thanks', 'awkun'], ['thanks', 'ar kun'], ['thanks', 'orkoun'], ['hello', 'suosdey'], ['hello', 'sousdey'], 
     ['like-you', 'bong chol jet oun'], ['miss-you', 'bong nek oun'], ['eat-together', 'tow nyam bay chea muoy knea'], ['sabai', 'sabay'], ['sorry', 'bong somtos'], ['free-tonight', 'yup nih oun tumnae te'],
-    ['name-q', 'oun chmuoh ey'], ['go-where', 'oun chong tow na'], ['srolanh', 'sralang'], ['nyonyum', 'nyonyim'], ['nyonyum', 'nhonhim'], ['nyonyum', 'nyaw nyeum'], ['smile', 'snam nhonhim oun saat nah'], ['so-beautiful', 'oun saat naah'],
+    ['name-q', 'oun chmuoh ey'], ['go-where', 'oun chong tow na'], ['srolanh', 'sralang'], ['nyonyum', 'nyonyim'], ['nyonyum', 'nhonhim'], ['nyonyum', 'nyaw nyeum'], ['smile', 'snam nhonhim oun saat nah'], ['pnaek', 'pineak'], ['pnaek', 'panaek'], ['pnaek', 'pnek'], ['so-beautiful', 'oun saat naah'],
   ])('%s: forgives "%s"', (id, text) => expect(typed(id, text).colour).toBe('green'));
 
+  it('allows a small vowel between consonants in any word, and "ea" for "ae"', () => {
+    const cluster = /(^|[- ])(kh|ph|th|chh|ch|[bdgklmnprst])(?=(?!h|y|g[aeiou])[bdklmnprstv])/;
+    const tried: string[] = [];
+    for (const p of all.filter((x) => x.word)) {
+      const say = soundOf(p);
+      const ways = [...(cluster.test(say) ? ['i', 'a', 'e', 'o', 'u'].map((v) => say.replace(cluster, `$1$2${v}`)) : []), ...(say.includes('ae') ? [say.replace('ae', 'ea')] : [])];
+      for (const t of ways) expect(markTyped(p, t).colour, `${t} for ${say}`).toBe('green');
+      tried.push(...ways);
+    }
+    expect(tried.length).toBeGreaterThan(20);
+  });
   it('goes yellow and points at the word that is off', () => {
     expect(typed('like-you', 'bong chol oun')).toMatchObject({ colour: 'yellow', chunkColours: ['green', 'yellow', 'green'] });
     expect(typed('like-you', 'bong srolanh oun')).toMatchObject({ colour: 'yellow', chunkColours: ['green', 'red', 'green'] });

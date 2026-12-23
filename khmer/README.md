@@ -52,7 +52,7 @@ The real-speaker rows use the overall score only, on phrases from Google's FLEUR
 
 ## How typing is marked
 
-`src/shared/typed.ts` compares letters, on the device. There is no single right way to write Khmer in English letters, so `oo`/`ou`, `w`/`v`, `j`/`ch`, a missing `h` or a doubled letter all pass, and so do common spellings such as "awkun" for `or-kun`. A different word doesn't: the tests check that no phrase is ever accepted as another. The teaching notes are in `src/shared/tips.ts` and the lesson plan in `src/web/lesson.ts`.
+`src/shared/typed.ts` compares letters, on the device. There is no single right way to write Khmer in English letters, so `oo`/`ou`, `w`/`v`, `j`/`ch`, `ae`/`ea`, a missing `h`, a doubled letter or a small vowel inside a cluster ("pinaek" for `phnaek`) all pass, and so do common spellings such as "awkun" for `or-kun`. A different word doesn't: the tests check that no phrase is ever accepted as another. The teaching notes are in `src/shared/tips.ts` and the lesson plan in `src/web/lesson.ts`.
 
 ## Change the phrases
 
