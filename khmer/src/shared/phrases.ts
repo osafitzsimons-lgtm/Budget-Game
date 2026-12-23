@@ -56,7 +56,7 @@ const RAW: (Omit<Deck, 'phrases'> & { phrases: RawPhrase[] })[] = [
       w('saat', 'beautiful', "ស្អាត|s'aat|beautiful", 'A tiny catch in the throat after the s: s, stop, aat.'),
       w('nah', 'so / very', 'ណាស់|nah|very', 'It goes last. "S\'aat nah" is "so beautiful".', ['ណា', 'ណះ']),
       w('sanghaa', 'handsome', 'សង្ហា|song-haa|handsome'),
-      w('nyonyum', 'to smile', 'ញញឹម|nyo-nyeum|smile'),
+      w('nyonyum', 'to smile', 'ញញឹម|nyo-nyeum|smile', 'The first bit is short, closer to "nyaw" than "yo". Lean on "nyeum".'),
       w('pnaek', 'eyes', 'ភ្នែក|phnaek|eyes'),
       w('pukae', 'clever / good at it', 'ពូកែ|pu-kae|skilled'),
       p('so-beautiful', "You're so beautiful", ['YOU', "ស្អាត|s'aat|beautiful", 'ណាស់|nah|so']),

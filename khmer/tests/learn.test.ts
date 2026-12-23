@@ -17,7 +17,7 @@ describe('markTyped', () => {
   it.each([
     ['saat', 'saat'], ['thanks', 'awkun'], ['thanks', 'ar kun'], ['thanks', 'orkoun'], ['hello', 'suosdey'], ['hello', 'sousdey'], 
     ['like-you', 'bong chol jet oun'], ['miss-you', 'bong nek oun'], ['eat-together', 'tow nyam bay chea muoy knea'], ['sabai', 'sabay'], ['sorry', 'bong somtos'], ['free-tonight', 'yup nih oun tumnae te'],
-    ['name-q', 'oun chmuoh ey'], ['go-where', 'oun chong tow na'], ['srolanh', 'sralang'], ['so-beautiful', 'oun saat naah'],
+    ['name-q', 'oun chmuoh ey'], ['go-where', 'oun chong tow na'], ['srolanh', 'sralang'], ['nyonyum', 'nyonyim'], ['nyonyum', 'nhonhim'], ['nyonyum', 'nyaw nyeum'], ['smile', 'snam nhonhim oun saat nah'], ['so-beautiful', 'oun saat naah'],
   ])('%s: forgives "%s"', (id, text) => expect(typed(id, text).colour).toBe('green'));
 
   it('goes yellow and points at the word that is off', () => {

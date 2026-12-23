@@ -28,6 +28,7 @@ const ALSO: [string, RegExp][] = [
   ['somtoh', /s[ou]mto[sh]?/g],
   ['khmae', /khmer|khmai/g],
   ['nyam', /nham/g],
+  ['nyonyeum', /n[hy](?:aw|or|[aou])?n[hy](?:eu|oe|[eiu])m/g],
   ['bong', /bang/g],
 ];
 
