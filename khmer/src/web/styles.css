@@ -116,6 +116,11 @@ button:disabled { cursor: default; }
 .plate[data-colour='yellow'] .say { color: var(--yellow); }
 .plate[data-colour='red'] .say { color: #ff8a84; text-decoration: underline wavy 2px; text-underline-offset: 7px; }
 .plate[data-hidden] > * { visibility: hidden; }
+button.plate[data-hidden] > .gloss, .plate > .listen { visibility: visible; }
+.plate > .say, .plate > .listen { grid-area: 1 / 1; }
+.plate > .listen { align-self: center; color: var(--pink); }
+.plate[aria-disabled] { cursor: default; }
+.plate[aria-disabled] > .listen { color: var(--mist); opacity: 0.4; }
 
 .plate[data-colour='seen'] .say { color: var(--white); }
 button.plate { cursor: pointer; }

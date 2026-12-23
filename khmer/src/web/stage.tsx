@@ -39,15 +39,17 @@ interface PlatesProps {
   hint?: boolean;
   /** Leave out the meanings. */
   bare?: boolean;
-  /** Makes each word a button. */
-  onWord?(chunk: Chunk): void;
+  /** Makes each word a button. On hidden plates it works once per word, and shows which word is which. */
+  onWord?(chunk: Chunk, index: number): void;
+  /** Hidden words that have had their one listen. */
+  used?: number[];
 }
 
-export function Plates({ phrase, colours, hidden, hint, bare, onWord }: PlatesProps) {
+export function Plates({ phrase, colours, hidden, hint, bare, onWord, used }: PlatesProps) {
   return (
-    <div class={`plates ${phrase.chunks.length > 4 ? 'many' : ''}`} aria-label={hidden ? 'Hidden until you say it' : undefined}>
+    <div class={`plates ${phrase.chunks.length > 4 ? 'many' : ''}`} aria-label={hidden && !onWord ? 'Hidden until you say it' : undefined}>
       {phrase.chunks.map((c, i) => (
-        <PlateBox key={i} colour={colours?.[i]} hidden={hidden} onTap={onWord && (() => onWord(c))}>
+        <PlateBox key={i} colour={colours?.[i]} hidden={hidden} used={hidden && used?.includes(i)} label={hidden ? c.en : undefined} onTap={onWord && (() => onWord(c, i))}>
           <span class="say">{hint ? firstLetters(c.say) : c.say}</span>
           {!bare && <span class="gloss">{c.en}</span>}
         </PlateBox>
@@ -56,9 +58,31 @@ export function Plates({ phrase, colours, hidden, hint, bare, onWord }: PlatesPr
   );
 }
 
-function PlateBox({ colour, hidden, onTap, children }: { colour?: Colour; hidden?: boolean; onTap?(): void; children: ComponentChildren }) {
+interface PlateBoxProps {
+  colour?: Colour;
+  hidden?: boolean;
+  used?: boolean;
+  /** The meaning, to name a plate whose word is hidden. */
+  label?: string;
+  onTap?(): void;
+  children: ComponentChildren;
+}
+
+function PlateBox({ colour, hidden, used, label, onTap, children }: PlateBoxProps) {
   const look = { class: 'plate', 'data-colour': colour, 'data-hidden': hidden || undefined };
-  return onTap ? <button type="button" {...look} onClick={onTap}>{children}</button> : <div {...look}>{children}</div>;
+  if (!onTap) return <div {...look}>{children}</div>;
+  // aria-disabled, not disabled: tapping a disabled button closes the phone keyboard.
+  return (
+    <button type="button" {...look} aria-disabled={used || undefined} aria-label={label && (used ? `${label}, already heard` : `Hear the word for ${label}`)} onClick={onTap}>
+      {hidden && (
+        <svg class="listen" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+          <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+          <path d="M15 9a4.2 4.2 0 0 1 0 6M17.6 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      )}
+      {children}
+    </button>
+  );
 }
 
 const PHASE_LABEL: Record<Phase, string> = { waiting: 'Listening. Say it now', speaking: 'I can hear you', thinking: 'Checking' };

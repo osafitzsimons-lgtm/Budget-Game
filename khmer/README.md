@@ -6,7 +6,7 @@ A phone-first Khmer speaking game (the name means "speak"). There's no Khmer scr
 - **yellow**: close, with the word to work on marked
 - **red**: it didn't get it
 
-Speaking is the main mode. **Learn** is the second one, and it uses no AI at all: it teaches four new words or lines at a time (meaning, word by word breakdown, how the line is built, voice), checks you know what they mean, has you type them with the first letters showing, then from memory. What you learn comes back for review on a schedule, and each lesson ends by sending you to say those words out loud.
+Speaking is the main mode. **Learn** is the second one, and it uses no AI at all: it teaches four new words or lines at a time (meaning, word by word breakdown, how the line is built, voice), checks you know what they mean, has you type them with the first letters showing, then from memory. When you're working from memory, in either mode, you can tap a hidden word to hear it once. What you learn comes back for review on a schedule, and each lesson ends by sending you to say those words out loud.
 
 There are 110 key words and lines in 8 sets. Flirting comes first, basics last. There are also 3 role plays where the other person talks and your spoken answer decides what happens next. Lines you get right come back later with the text hidden.
 

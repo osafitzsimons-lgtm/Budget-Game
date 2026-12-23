@@ -1,7 +1,7 @@
 /** Learn mode: teaches words, then makes you type them from memory. Runs on the recordings alone, no AI. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Colour } from '../shared/khmer';
-import { khmerOf, soundOf, type Deck, type Phrase } from '../shared/phrases';
+import { khmerOf, soundOf, type Chunk, type Deck, type Phrase } from '../shared/phrases';
 import { lessonNotes } from '../shared/tips';
 import { markTyped, type Marked } from '../shared/typed';
 import { canSpeak, chime, speak, stopSpeaking } from './audio';
@@ -155,8 +155,8 @@ function Pick({ step: { phrase, options = [] }, top, finish, next }: ViewProps) 
 function Type({ step: { kind, phrase, again }, top, finish, next }: ViewProps) {
   const memory = kind === 'recall';
   const [text, setText] = useState('');
-  const [marked, setMarked] = useState<Marked | null>(null);
-  const [helped, setHelped] = useState(false);
+  const [marked, setMarked] = useState<(Marked & { helped: boolean }) | null>(null);
+  const [used, setUsed] = useState<number[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const live = useRef(true);
   useLayoutEffect(() => {
@@ -166,9 +166,10 @@ function Type({ step: { kind, phrase, again }, top, finish, next }: ViewProps) {
 
   const check = async (answered: string) => {
     const m = markTyped(phrase, answered);
-    // Needing the first letters means you nearly had it.
-    const colour = memory && helped && m.colour === 'green' ? 'yellow' : m.colour;
-    setMarked({ ...m, colour });
+    // A word you had to hear isn't remembered yet, so it's yellow at best.
+    const helped = m.colour === 'green' && used.length > 0;
+    const colour = helped ? 'yellow' : m.colour;
+    setMarked({ ...m, colour, helped, chunkColours: m.chunkColours.map((c, i) => (c === 'green' && used.includes(i) ? 'yellow' : c)) });
     finish(colour);
     chime(colour);
     await wait(420);
@@ -181,11 +182,19 @@ function Type({ step: { kind, phrase, again }, top, finish, next }: ViewProps) {
   };
   useEnter(next, !!marked);
 
-  const said = marked && verdict(phrase, marked, helped && memory, text);
+  const hidden = memory && !marked;
+  const tapWord = (c: Chunk, i: number) => {
+    if (!marked) input.current?.focus();
+    if (hidden && used.includes(i)) return;
+    if (hidden) setUsed([...used, i]);
+    void speak(c.kh);
+  };
+
+  const said = marked && verdict(phrase, marked, text);
   return (
     <Shell top={top} colour={marked?.colour}>
       <h1 class="cue">{phrase.en}</h1>
-      <Plates phrase={phrase} colours={marked?.chunkColours} hint={!marked && (!memory || helped)} hidden={!marked && memory && !helped} onWord={marked ? (c) => void speak(c.kh) : undefined} />
+      <Plates phrase={phrase} colours={marked?.chunkColours} hint={!marked && !memory} hidden={hidden} used={used} onWord={tapWord} />
       <form
         class="typing"
         onSubmit={(e) => {
@@ -218,9 +227,8 @@ function Type({ step: { kind, phrase, again }, top, finish, next }: ViewProps) {
           </>
         ) : (
           <>
-            <p class="quiet">{again ? 'One more go at this one.' : memory ? 'From memory. Spelling is loose, the sounds count.' : 'The first letters are there to help.'}</p>
+            <p class="quiet">{again ? 'One more go at this one.' : memory ? 'From memory. Stuck on a word? Tap it to hear it once.' : 'The first letters are there to help.'}</p>
             <div class="hear">
-              {memory && !helped && <button type="button" class="text-button" onClick={() => { setHelped(true); input.current?.focus(); }}>First letters</button>}
               {!memory && canSpeak(khmerOf(phrase)) && <button type="button" class="text-button" onClick={() => { void hear(phrase); input.current?.focus(); }}>Hear it</button>}
               <button type="button" class="text-button" onClick={() => void check('')}>I don't know</button>
             </div>
@@ -231,9 +239,9 @@ function Type({ step: { kind, phrase, again }, top, finish, next }: ViewProps) {
   );
 }
 
-function verdict(phrase: Phrase, m: Marked, helped: boolean, text: string): { title: string; detail?: string } {
+function verdict(phrase: Phrase, m: Marked & { helped: boolean }, text: string): { title: string; detail?: string } {
   if (m.colour === 'green') return { title: 'Got it', detail: m.exact ? undefined : `Here it's spelled “${soundOf(phrase)}”.` };
-  if (helped && m.chunkColours.every((c) => c === 'green')) return { title: 'Right, with help', detail: 'Next time without the first letters.' };
+  if (m.helped) return { title: 'Right, with help', detail: 'Next time without listening.' };
   const weak = phrase.chunks.filter((_, i) => m.chunkColours[i] !== 'green').map((c) => c.say);
   if (m.colour === 'yellow') return { title: 'Close', detail: weak.length < phrase.chunks.length ? `Look at “${weak.join(' … ')}” again.` : `You put “${text.trim()}”.` };
   return { title: text.trim() ? 'Not that one' : 'Here it is', detail: 'Read it, say it with the voice. It comes back in a moment.' };

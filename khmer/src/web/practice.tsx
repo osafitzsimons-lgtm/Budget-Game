@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Colour } from '../shared/khmer';
-import { khmerOf, type Deck, type Phrase, type Speaker } from '../shared/phrases';
+import { khmerOf, type Chunk, type Deck, type Phrase, type Speaker } from '../shared/phrases';
 import { spellingTip } from '../shared/tips';
 import { canSpeak, speak } from './audio';
 import { feedback, nonResult } from './feedback';
@@ -25,6 +25,7 @@ export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Sp
   const [message, setMessage] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
   const [peek, setPeek] = useState(false);
+  const [used, setUsed] = useState<number[]>([]);
   const mic = useMic(speaker);
   const timer = useRef(0);
 
@@ -43,6 +44,7 @@ export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Sp
     setMessage(null);
     setTries(0);
     setPeek(false);
+    setUsed([]);
     setAt((i) => i + 1);
   };
 
@@ -98,6 +100,12 @@ export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Sp
   const hidden = slot.fromMemory && !peek && !heard;
   const said = heard && feedback(heard, tries);
   const audible = canSpeak(text) && !mic.phase;
+  const tapWord = (c: Chunk, i: number) => {
+    // Never into an open mic.
+    if (mic.phase || used.includes(i)) return;
+    setUsed([...used, i]);
+    void speak(c.kh);
+  };
 
   return (
     <Stage
@@ -121,12 +129,7 @@ export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Sp
       }
     >
       <h1 class="cue">{phrase.en}</h1>
-      <Plates phrase={phrase} colours={heard?.chunkColours} hidden={hidden} />
-      {hidden && !mic.phase && (
-        <button type="button" class="text-button" onClick={() => setPeek(true)}>
-          Show me
-        </button>
-      )}
+      <Plates phrase={phrase} colours={heard?.chunkColours} hidden={hidden} used={used} onWord={hidden ? tapWord : undefined} />
       <div class="status" aria-live="polite">
         {mic.phase ? (
           <p class="status-title">{phaseLabel(mic.phase)}</p>
@@ -138,7 +141,7 @@ export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Sp
         ) : message ? (
           <p>{message}</p>
         ) : (
-          <p class="quiet">{slot.again ? 'One more go at this one.' : hidden ? 'From memory. Tap the mic and say it.' : (phrase.note ?? spellingTip(phrase) ?? 'Tap the mic and say it out loud.')}</p>
+          <p class="quiet">{slot.again ? 'One more go at this one.' : hidden ? 'From memory. Stuck on a word? Tap it to hear it once.' : (phrase.note ?? spellingTip(phrase) ?? 'Tap the mic and say it out loud.')}</p>
         )}
       </div>
     </Stage>
