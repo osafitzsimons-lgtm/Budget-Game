@@ -3,7 +3,7 @@
  * comes back with the best match and a colour.
  */
 import { judge, type Colour } from '../shared/khmer';
-import { listenColour, type ListenResult } from '../shared/listen';
+import { grade, type ListenResult } from '../shared/listen';
 import type { Phrase, Speaker } from '../shared/phrases';
 import { listenNative, nativeLikely } from './native';
 import { MicError, record } from './recorder';
@@ -15,8 +15,6 @@ export interface Heard {
   chunkColours: Colour[];
   /** Khmer text the recogniser wrote down, when it gives text. */
   transcript?: string;
-  /** Id of another phrase it sounded more like. */
-  soundedLike?: string;
 }
 
 export type Outcome =
@@ -113,12 +111,11 @@ function viaCloud(phrases: Phrase[], speaker: Speaker, on: { phase(p: Phase): vo
       return problem(navigator.onLine ? "The listener didn't answer. Try again." : OFFLINE);
     }
     if (cancelled) return { kind: 'cancelled' };
-    const body = (await res.json().catch(() => null)) as (ListenResult & { error?: string }) | null;
-    if (!res.ok || !body) return problem(body?.error ?? "The listener isn't answering. Try again.");
-    const [id, p] = Object.entries(body.scores).sort((a, b) => b[1] - a[1])[0];
+    const body = (await res.json().catch(() => null)) as ListenResult | { error?: string } | null;
+    if (!res.ok || !body) return problem((body as { error?: string } | null)?.error ?? "The listener isn't answering. Try again.");
+    const [id, attempt] = Object.entries(body as ListenResult).sort((a, b) => b[1].score - a[1].score)[0];
     const phrase = phrases.find((ph) => ph.id === id)!;
-    const colour = listenColour(p);
-    return { kind: 'heard', heard: { phrase, colour, chunkColours: phrase.chunks.map(() => colour), soundedLike: body.soundedLike } };
+    return { kind: 'heard', heard: { phrase, ...grade(attempt) } };
   };
   return {
     outcome: run(),

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Colour } from '../shared/khmer';
 import { khmerOf, phraseIndex, soundOf, type Phrase, type Speaker } from '../shared/phrases';
 import { line, type Scene } from '../shared/scenes';
-import { canSpeak, speak } from './audio';
+import { canSpeak, speak, theirs } from './audio';
 import { feedback, nonResult } from './feedback';
 import type { Heard } from './listen';
 import { Cloth, CloseButton, MicButton, phaseLabel, Plates, Stage, useMic } from './stage';
@@ -33,7 +33,7 @@ export function ScenePlay({ scene, speaker }: { scene: Scene; speaker: Speaker }
   const them = beat.them && line(beat.them, speaker);
 
   useEffect(() => {
-    if (started && them && !lastLine) void speak(them.kh);
+    if (started && them && !lastLine) void speak(them.kh, { voice: theirs() });
   }, [started, beatId]);
 
   if (!started) {
@@ -98,7 +98,7 @@ export function ScenePlay({ scene, speaker }: { scene: Scene; speaker: Speaker }
     const prev = scenes[scene.id];
     if (!prev || green / all.length >= prev.green / prev.total) save({ scenes: { ...scenes, [scene.id]: { green, total: all.length } } });
     setLastLine(said.id);
-    void speak(line(scene.endings[said.id] ?? scene.endings['*'], speaker).kh);
+    void speak(line(scene.endings[said.id] ?? scene.endings['*'], speaker).kh, { voice: theirs() });
   };
 
   const talk = async () => {
@@ -115,7 +115,7 @@ export function ScenePlay({ scene, speaker }: { scene: Scene; speaker: Speaker }
   const total = Math.max(marks.length + longest(scene, beatId), marks.length + 1);
   const cells: (Colour | 'new')[] = [...marks, ...Array<'new'>(total - marks.length).fill('new')];
   const moving = !!heard && heard.colour !== 'red';
-  const said = heard && feedback(heard, index, marks.length);
+  const said = heard && feedback(heard, marks.length);
 
   return (
     <Stage
@@ -128,7 +128,7 @@ export function ScenePlay({ scene, speaker }: { scene: Scene; speaker: Speaker }
       }
       controls={
         <>
-          <button type="button" class="side" disabled={!them || !canSpeak(them.kh) || !!mic.phase} onClick={() => them && void speak(them.kh)}>
+          <button type="button" class="side" disabled={!them || !canSpeak(them.kh, theirs()) || !!mic.phase} onClick={() => them && void speak(them.kh, { voice: theirs() })}>
             Hear them
           </button>
           <MicButton mic={mic} onTap={() => !moving && void talk()} />

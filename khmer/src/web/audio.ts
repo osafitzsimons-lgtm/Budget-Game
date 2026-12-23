@@ -1,6 +1,7 @@
 /** Plays the recorded Khmer lines, and the little sounds for right and wrong. */
 import { audioKey } from '../shared/audio-key';
 import type { Colour } from '../shared/khmer';
+import type { Gender } from '../shared/phrases';
 import files from './audio-files.json';
 import { load } from './store';
 
@@ -11,11 +12,15 @@ player.preload = 'auto';
 
 const khmerVoice = (): SpeechSynthesisVoice | undefined => globalThis.speechSynthesis?.getVoices().find((v) => v.lang.toLowerCase().startsWith('km'));
 
-export const canSpeak = (khmer: string): boolean => recorded.has(audioKey(khmer)) || !!khmerVoice();
+/** Your lines are read in your own voice, theirs in the other one. */
+export const mine = (): Gender => load().speaker.gender;
+export const theirs = (): Gender => (mine() === 'm' ? 'f' : 'm');
 
-export function speak(khmer: string, slow = false): Promise<void> {
+export const canSpeak = (khmer: string, voice: Gender = mine()): boolean => recorded.has(audioKey(khmer, voice)) || !!khmerVoice();
+
+export function speak(khmer: string, { slow = false, voice = mine() }: { slow?: boolean; voice?: Gender } = {}): Promise<void> {
   stopSpeaking();
-  const key = audioKey(khmer);
+  const key = audioKey(khmer, voice);
   if (recorded.has(key)) {
     return new Promise((done) => {
       player.src = `/audio/${key}.mp3`;
@@ -26,12 +31,12 @@ export function speak(khmer: string, slow = false): Promise<void> {
       player.play().catch(() => done());
     });
   }
-  const voice = khmerVoice();
-  if (!voice) return Promise.resolve();
+  const synth = khmerVoice();
+  if (!synth) return Promise.resolve();
   return new Promise((done) => {
     const u = new SpeechSynthesisUtterance(khmer);
-    u.voice = voice;
-    u.lang = voice.lang;
+    u.voice = synth;
+    u.lang = synth.lang;
     u.rate = slow ? 0.55 : 0.9;
     u.onend = u.onerror = () => done();
     speechSynthesis.speak(u);

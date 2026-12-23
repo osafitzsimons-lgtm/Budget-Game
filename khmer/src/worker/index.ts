@@ -1,8 +1,7 @@
-import { MAX_AUDIO_BYTES } from '../shared/listen';
-import { decksFor, type Phrase, type Speaker } from '../shared/phrases';
-import { buildQuiz, readAnswers, type Answers } from './judge';
-
-const MODEL = '@cf/cloudflare/clef-omni';
+import { audioKey } from '../shared/audio-key';
+import { MAX_AUDIO_BYTES, type ListenResult } from '../shared/listen';
+import { decksFor, khmerOf, type Phrase, type Speaker } from '../shared/phrases';
+import { assess, MODEL, type Answers, type Exam } from './judge';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const fail = (status: number, error: string) => json({ error }, status);
@@ -51,21 +50,29 @@ async function listen(request: Request, env: Env, url: URL): Promise<Response> {
   if (!audio) return fail(413, 'That recording is too long.');
   if (!isWav(audio)) return fail(415, 'Unreadable recording.');
 
-  const quiz = buildQuiz(targets, all, Math.random);
+  const player = `data:audio/wav;base64,${toBase64(audio)}`;
+  const run = env.AI.run as (model: string, input: Exam) => Promise<{ answers?: Answers }>;
+  const ask = async (exam: Exam) => {
+    const { answers } = await run.call(env.AI, MODEL, exam);
+    if (!answers) throw new Error('model returned no answers');
+    return answers;
+  };
+  const attempt = async (target: Phrase) => {
+    const file = await env.ASSETS.fetch(new URL(`/audio/${audioKey(khmerOf(target), speaker.gender)}.mp3`, url));
+    // A missing file comes back as the app's own page, not as a 404.
+    if (!file.ok || !file.headers.get('content-type')?.startsWith('audio/')) throw new Error(`no recording for ${target.id}`);
+    const reference = `data:audio/mpeg;base64,${toBase64(new Uint8Array(await file.arrayBuffer()))}`;
+    return [target.id, await assess(ask, target, reference, player)] as const;
+  };
+
   const started = Date.now();
   try {
-    const run = env.AI.run as (model: string, input: unknown) => Promise<{ answers?: Answers; result?: { answers?: Answers } }>;
-    const reply = await run.call(env.AI, MODEL, {
-      model: 'clef-omni',
-      state: 'A short recording of one person speaking Khmer (Cambodian).',
-      audio: [`data:audio/wav;base64,${toBase64(audio)}`],
-      questions: quiz.questions,
-    });
-    const answers = reply.answers ?? reply.result?.answers;
-    if (!answers) throw new Error('model returned no answers');
-    return json(readAnswers(quiz, answers, targets));
+    const result: ListenResult = Object.fromEntries(await Promise.all(targets.map(attempt)));
+    return json(result);
   } catch (e) {
     console.error(JSON.stringify({ event: 'listen_failed', ids, ms: Date.now() - started, error: String(e) }));
+    // On the free plan Workers AI stops for the day once its allowance is gone. Trying again won't help.
+    if (/daily free allocation/i.test(String(e))) return fail(503, "The online listener has used up today's free allowance. It's back at midnight UTC. Chrome's own listener still works.");
     return fail(502, "The listener isn't answering. Try again.");
   }
 }

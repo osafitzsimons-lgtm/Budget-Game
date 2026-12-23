@@ -1,0 +1,69 @@
+# Niyeay (និយាយ, "speak")
+
+A phone-first Khmer speaking game. It shows you a word or line, you say it out loud, and the screen turns:
+
+- **green**: it understood you
+- **yellow**: close, with the word to work on marked
+- **red**: it didn't get it
+
+There are 110 key words and lines in 8 sets. Flirting comes first, basics last. There are also 3 role plays where the other person talks and your spoken answer decides what happens next. Lines you get right come back later with the text hidden.
+
+It's separate from the budget app in this repo and shares no code or data with it.
+
+## Put it on Cloudflare
+
+From this folder:
+
+```sh
+npm install
+npx wrangler deploy
+```
+
+That builds the front end and creates a Worker called `niyeay`. To deploy from GitHub instead, create a new Worker from this repository in the Cloudflare dashboard, name it `niyeay` and set the root directory to `khmer`.
+
+No keys, database or secrets are needed. The microphone only works over https, which workers.dev gives you.
+
+## Who listens
+
+| | Chrome's listener | Online listener |
+|---|---|---|
+| Used on | Chrome on Android and computers | iPhone, iPad, Safari, Firefox, or if Chrome's fails |
+| How | Google turns speech into Khmer text, `src/shared/khmer.ts` compares the sounds | The Worker asks Cloudflare's `clef-omni` whether you said the same as the app's recording |
+| Cost | Free | Workers AI: about 300 tokens for a word and 800 for a line |
+
+The free Workers AI allowance (10,000 neurons a day) covers roughly 900 lines a day. After that the online listener stops until midnight UTC and says so. Each visitor is limited to 40 tries a minute.
+
+Recordings are sent to Google or Cloudflare to be checked. This app doesn't store them. Progress stays in the browser.
+
+### How good the online listener is
+
+Measured with the prompts in `src/worker/judge.ts` and the cut-offs in `src/shared/listen.ts`:
+
+| Test | Green | Yellow | Red |
+|---|---|---|---|
+| 60 clips of real Khmer speakers, right phrase | 46 | 9 | 5 |
+| Same speakers, wrong phrase | 1 | 3 | 56 |
+| 28 lines, synthetic voice, right | 26 | 2 | 0 |
+| Same lines with one word dropped or swapped | 6 | 13 | 9 |
+
+The real-speaker rows use the overall score only, on phrases from Google's FLEURS set rather than this app's. It's weakest at spotting one wrong word in an otherwise good line.
+
+## Change the phrases
+
+Phrases are in `src/shared/phrases.ts` and role plays in `src/shared/scenes.ts`. After changing any Khmer, make the missing recordings (needs `ffmpeg` and `pip install edge-tts`):
+
+```sh
+npx tsx scripts/audio-list.ts | python3 scripts/make-audio.py
+```
+
+`npm test` fails if a line has no recording. The recordings are Microsoft's Khmer voices, fetched with `edge-tts`, an unofficial client. Check the licensing before using them in anything commercial.
+
+A native speaker hasn't checked the phrases yet.
+
+## Work on it
+
+```sh
+npx wrangler dev   # the whole app; the online listener needs you to be logged in to Cloudflare
+npm test
+npx tsc --noEmit
+```

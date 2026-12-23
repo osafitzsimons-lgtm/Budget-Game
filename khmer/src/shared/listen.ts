@@ -1,46 +1,43 @@
-/** What the browser and the Worker say to each other. */
-import { compare, type Colour } from './khmer';
-import { khmerOf, type Phrase } from './phrases';
+/** What the browser and the Worker say to each other, and how the online listener's numbers become colours. */
+import type { Colour } from './khmer';
 
-export interface ListenResult {
-  /** 0 to 1 for each phrase the player could have been saying. */
-  scores: Record<string, number>;
-  /** A different phrase it sounded more like, if there was a clear one. */
-  soundedLike?: string;
+export interface Attempt {
+  /** How sure the model is that the player said the same thing as the reference recording, 0 to 1. */
+  score: number;
+  /** The same for each word. Empty for a phrase that is a single word. */
+  words: number[];
 }
+
+/** One entry for each phrase the player could have been saying. */
+export type ListenResult = Record<string, Attempt>;
 
 /** 16 kHz, 16-bit, mono: ten seconds. */
 export const MAX_AUDIO_BYTES = 16000 * 2 * 10 + 44;
 
 /**
- * Cut-offs for the audio model's average probability. Measured on native speakers: with these, about
- * 4 in 5 correct phrases are green and about 1 in 20 wrong ones are.
+ * Cut-offs, measured against this app's own recordings.
+ *
+ * Lines: real Khmer speakers scored .81-.90 (middle half) on the right phrase and .58-.66 on a wrong one.
+ * Single words run lower: .73-.89 (middle 80%) when right and .55-.64 when wrong, in synthetic voices.
  */
-export const LISTEN_GREEN = 0.5;
-export const LISTEN_YELLOW = 0.28;
-export const listenColour = (p: number): Colour => (p >= LISTEN_GREEN ? 'green' : p >= LISTEN_YELLOW ? 'yellow' : 'red');
+export const LINE = { green: 0.8, yellow: 0.7 };
+export const WORD = { green: 0.72, yellow: 0.64 };
+/** The per-word scores are much rougher, so they only pick out which word to work on. */
+const PART = { green: 0.55, yellow: 0.35 };
+/** ...except that one word this weak stops a line going green: usually it was left out or swapped. */
+const PART_MISSING = 0.3;
 
-/** Phrases that mean the model can't tell the target apart, so they never appear as a wrong option. */
-const TOO_CLOSE = 0.8;
-
-/**
- * Wrong options to hide the real phrase among. Similar length matters most: next to a long sentence, a
- * one-word answer gives itself away.
- */
-export function decoys(targets: Phrase[], all: Phrase[], count: number, random: () => number): Phrase[] {
-  const length = targets.reduce((n, t) => n + khmerOf(t).length, 0) / targets.length;
-  const pool = all
-    .filter((ph) => !targets.some((t) => t.id === ph.id || Math.max(compare([khmerOf(t)], khmerOf(ph)).score, compare([khmerOf(ph)], khmerOf(t)).score) >= TOO_CLOSE))
-    .sort((a, b) => Math.abs(khmerOf(a).length - length) - Math.abs(khmerOf(b).length - length))
-    .slice(0, count * 2);
-  return shuffle(pool, random).slice(0, count);
-}
-
-export function shuffle<T>(list: T[], random: () => number): T[] {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+export function grade({ score, words }: Attempt): { colour: Colour; chunkColours: Colour[] } {
+  if (words.length < 2) {
+    const colour = score >= WORD.green ? 'green' : score >= WORD.yellow ? 'yellow' : 'red';
+    return { colour, chunkColours: [colour] };
   }
-  return a;
+  if (score < LINE.yellow) return { colour: 'red', chunkColours: words.map(() => 'red') };
+  const weakest = Math.min(...words);
+  if (score >= LINE.green && weakest >= PART_MISSING) return { colour: 'green', chunkColours: words.map(() => 'green') };
+  return {
+    colour: 'yellow',
+    // Always mark the weakest word, so there's something to work on.
+    chunkColours: words.map((w) => (w < PART.yellow ? 'red' : w < PART.green || w === weakest ? 'yellow' : 'green')),
+  };
 }

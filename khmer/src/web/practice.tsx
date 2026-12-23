@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Colour } from '../shared/khmer';
 import { khmerOf, type Deck, type Phrase, type Speaker } from '../shared/phrases';
 import { canSpeak, speak } from './audio';
@@ -27,7 +27,6 @@ export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Sp
   const [tries, setTries] = useState(0);
   const [peek, setPeek] = useState(false);
   const mic = useMic(speaker);
-  const all = useMemo(() => new Map(decks.flatMap((d) => d.phrases.map((ph) => [ph.id, ph] as const))), [decks]);
   const timer = useRef(0);
 
   const slot = slots[at] as Slot | undefined;
@@ -101,7 +100,7 @@ export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Sp
 
   const text = khmerOf(phrase);
   const hidden = slot.fromMemory && !peek && !heard;
-  const said = heard && feedback(heard, all, tries);
+  const said = heard && feedback(heard, tries);
   const audible = canSpeak(text) && !mic.phase;
 
   return (
@@ -115,7 +114,7 @@ export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Sp
       }
       controls={
         <>
-          <button type="button" class="side" disabled={!audible} onClick={() => { setPeek(true); void speak(text, tries > 0 && heard?.colour !== 'green'); }}>
+          <button type="button" class="side" disabled={!audible} onClick={() => { setPeek(true); void speak(text, { slow: tries > 0 && heard?.colour !== 'green' }); }}>
             {tries > 0 && heard?.colour !== 'green' ? 'Hear it slowly' : 'Hear it'}
           </button>
           <MicButton mic={mic} onTap={() => void talk()} label={heard ? 'Try again' : 'Speak'} />

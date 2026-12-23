@@ -51,7 +51,7 @@ export function Settings() {
       />
       <Choice
         name="g"
-        legend="Your word for yes"
+        legend="Your word for yes, and the voice you copy"
         value={s.speaker.gender}
         onPick={(gender) => set({ gender })}
         options={[
@@ -66,8 +66,8 @@ export function Settings() {
         onPick={(engine) => save({ engine, nativeFailed: false })}
         options={[
           ['auto', 'Choose for me', `Right now: ${activeEngine('auto') === 'browser' ? "Chrome's Khmer listener" : 'the online listener'}`],
-          ['browser', "Chrome's listener", 'Most detailed: marks each word. Chrome on Android or a computer'],
-          ['cloud', 'Online listener', 'Works on iPhone. Marks the whole phrase, not each word'],
+          ['browser', "Chrome's listener", 'Writes down what it heard. Chrome on Android or a computer'],
+          ['cloud', 'Online listener', 'Works on iPhone. Compares you with the voice you hear in the app'],
         ]}
       >
         <p class="quiet">Your voice is sent to Google or Cloudflare to be checked. This app doesn't keep any recordings.</p>
