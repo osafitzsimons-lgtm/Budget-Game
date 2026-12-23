@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Colour } from '../shared/khmer';
 import { DEFAULT_SPEAKER, type Speaker } from '../shared/phrases';
+import type { Memory } from './memory';
 import type { ItemProgress } from './rounds';
 
 export type EnginePref = 'auto' | 'browser' | 'cloud';
@@ -10,8 +11,8 @@ export interface Saved {
   v: 1;
   /** Speaking progress. */
   items: Record<string, ItemProgress>;
-  /** Learn mode progress, kept apart: typing a word isn't the same as saying it. */
-  learn: Record<string, ItemProgress>;
+  /** What you can recall with nothing to go on, kept apart: repeating a word isn't the same as remembering it. */
+  learn: Record<string, Memory>;
   /** Scene id -> lines that were green out of lines said, best run. */
   scenes: Record<string, { green: number; total: number }>;
   speaker: Speaker;

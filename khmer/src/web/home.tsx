@@ -11,8 +11,10 @@ export function Home({ decks }: { decks: Deck[] }) {
   const next = round.find((ph) => !ph.word) ?? round[0];
   const all = decks.flatMap((d) => d.phrases);
   const green = all.filter((ph) => s.items[ph.id]?.last === 'green').length;
-  const learned = all.filter((ph) => s.learn[ph.id]).length;
-  const due = all.filter((ph) => s.learn[ph.id]?.due <= Date.now()).length;
+  const seen = all.map((ph) => s.learn[ph.id]).filter((m) => !!m);
+  const due = seen.filter((m) => !m.learnt && m.due <= Date.now()).length;
+  const learnt = seen.filter((m) => m.learnt);
+  const checks = learnt.filter((m) => m.due <= Date.now()).length;
   const them = s.speaker.me === 'bong' ? 'oun' : 'bong';
   return (
     <main class="page home">
@@ -30,7 +32,17 @@ export function Home({ decks }: { decks: Deck[] }) {
         <h1>{next.en}</h1>
         <p class="hero-sub">{green ? `You've said ${green} of ${all.length} out loud and got green.` : 'Say it out loud. Green means they\'d understand you.'}</p>
         <a class="primary" href="#/round">{green ? 'Start a round' : 'Say your first one'}</a>
-        <a class="outline" href="#/learn/all">{due ? `Learn: ${due} to remember` : learned ? 'Learn more words' : 'Learn the words first'}</a>
+        <a class="outline" href="#/learn/all">{due ? `Learn: ${due} to remember` : seen.length ? 'Learn more words' : 'Learn the words first'}</a>
+        <div class="tiles">
+          <a href="#/quiz">
+            <b>Quiz out</b>
+            <span>{checks ? `${checks} to check` : 'No hints'}</span>
+          </a>
+          <a href="#/words">
+            <b>Dictionary</b>
+            <span>{learnt.length ? `${learnt.length} learnt` : 'What you know'}</span>
+          </a>
+        </div>
       </section>
 
       <section>

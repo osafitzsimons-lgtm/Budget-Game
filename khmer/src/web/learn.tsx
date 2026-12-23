@@ -6,9 +6,9 @@ import { lessonNotes } from '../shared/tips';
 import { markTyped, type Marked } from '../shared/typed';
 import { canSpeak, chime, speak, stopSpeaking } from './audio';
 import { answer, buildLesson, results, type Step } from './lesson';
-import { record } from './rounds';
+import { recalled } from './memory';
 import { Cloth, CloseButton, Plates } from './stage';
-import { load, save } from './store';
+import { load, save, type Saved } from './store';
 
 const hear = (ph: Phrase, slow = false) => speak(khmerOf(ph), { slow });
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -23,10 +23,14 @@ export function Learn({ decks, all, reteach }: { decks: Deck[]; all: Phrase[]; r
     stopSpeaking();
     setAt((i) => i + 1);
   };
+  // Always worked out from how things stood before the answer, so "I got it right" can replace the first mark.
+  const before = useRef<{ at: number; steps: Step[]; learn: Saved['learn'] } | undefined>(undefined);
   const finish = (result: Colour | 'seen') => {
     if (!step) return;
-    if (step.kind === 'recall' && result !== 'seen') save({ learn: record(load().learn, step.phrase.id, result, Date.now(), !step.again) });
-    setSteps((list) => answer(list, at, result));
+    if (before.current?.at !== at) before.current = { at, steps, learn: load().learn };
+    const was = before.current;
+    if (step.kind === 'recall' && result !== 'seen') save({ learn: recalled(was.learn, step.phrase.id, result, Date.now(), !step.again) });
+    setSteps(answer(was.steps, at, result));
   };
 
   if (!step) {
@@ -34,6 +38,7 @@ export function Learn({ decks, all, reteach }: { decks: Deck[]; all: Phrase[]; r
       <Summary
         steps={steps}
         onAgain={() => {
+          before.current = undefined;
           setSteps(plan());
           setAt(0);
         }}
@@ -50,11 +55,13 @@ export function Learn({ decks, all, reteach }: { decks: Deck[]; all: Phrase[]; r
   return <View key={at} step={step} top={top} finish={finish} next={next} />;
 }
 
-interface ViewProps {
+export interface ViewProps {
   step: Step;
   top: preact.JSX.Element;
   finish(result: Colour | 'seen'): void;
   next(): void;
+  /** Quiz only: what passing or missing it means. */
+  outcome?(result: Colour): string;
 }
 
 function Shell({ colour, top, children }: { colour?: Colour; top: preact.JSX.Element; children: preact.ComponentChildren }) {
@@ -152,8 +159,9 @@ function Pick({ step: { phrase, options = [] }, top, finish, next }: ViewProps) 
   );
 }
 
-function Type({ step: { kind, phrase, again }, top, finish, next }: ViewProps) {
+export function Type({ step: { kind, phrase, again }, top, finish, next, outcome }: ViewProps) {
   const memory = kind === 'recall';
+  const quiz = kind === 'quiz';
   const [text, setText] = useState('');
   const [marked, setMarked] = useState<(Marked & { helped: boolean }) | null>(null);
   const [used, setUsed] = useState<number[]>([]);
@@ -177,7 +185,16 @@ function Type({ step: { kind, phrase, again }, top, finish, next }: ViewProps) {
     await hear(phrase);
     if (colour !== 'green' || !live.current) return;
     // Leave time to read the note when it was spelled differently.
-    await wait(m.exact ? 500 : 1900);
+    await wait(m.exact && !quiz ? 500 : 1900);
+    if (live.current) next();
+  };
+  // Khmer in English letters has no fixed spelling, so the player gets the last word on their own answer.
+  const claim = async () => {
+    input.current?.focus();
+    setMarked({ colour: 'green', chunkColours: phrase.chunks.map(() => 'green'), exact: false, helped: false });
+    finish('green');
+    chime('green');
+    await wait(1900);
     if (live.current) next();
   };
   useEnter(next, !!marked);
@@ -191,10 +208,13 @@ function Type({ step: { kind, phrase, again }, top, finish, next }: ViewProps) {
   };
 
   const said = marked && verdict(phrase, marked, text);
+  const claimable = marked && marked.colour !== 'green' && !used.length && !!text.trim();
+  const plates = <Plates phrase={phrase} colours={marked?.chunkColours} hint={!marked && !memory} hidden={hidden} used={used} onWord={tapWord} />;
   return (
     <Shell top={top} colour={marked?.colour}>
       <h1 class="cue">{phrase.en}</h1>
-      <Plates phrase={phrase} colours={marked?.chunkColours} hint={!marked && !memory} hidden={hidden} used={used} onWord={tapWord} />
+      {/* Even blank plates give away how many words there are, so the quiz shows none until you've answered. */}
+      {!quiz && plates}
       <form
         class="typing"
         onSubmit={(e) => {
@@ -222,19 +242,24 @@ function Type({ step: { kind, phrase, again }, top, finish, next }: ViewProps) {
       <div class="status" aria-live="polite">
         {said ? (
           <>
-            <p class="status-title">{said.title}</p>
-            {said.detail && <p>{said.detail}</p>}
+            {/* Straight under the text box, so an open keyboard doesn't cover it. */}
+            <div class="mark">
+              <p class="status-title">{said.title}</p>
+              {claimable && <button type="button" class="claim" onClick={() => void claim()}>I got it right</button>}
+            </div>
+            {quiz ? <p>{outcome?.(marked.colour)}</p> : said.detail && <p>{said.detail}</p>}
           </>
         ) : (
           <>
-            <p class="quiet">{again ? 'One more go at this one.' : memory ? 'From memory. Stuck on a word? Tap it to hear it once.' : 'The first letters are there to help.'}</p>
+            <p class="quiet">{quiz ? 'No hints. Spelling is loose, the sounds count.' : again ? 'One more go at this one.' : memory ? 'From memory. Stuck on a word? Tap it to hear it once.' : 'The first letters are there to help.'}</p>
             <div class="hear">
-              {!memory && canSpeak(khmerOf(phrase)) && <button type="button" class="text-button" onClick={() => { void hear(phrase); input.current?.focus(); }}>Hear it</button>}
+              {!memory && !quiz && canSpeak(khmerOf(phrase)) && <button type="button" class="text-button" onClick={() => { void hear(phrase); input.current?.focus(); }}>Hear it</button>}
               <button type="button" class="text-button" onClick={() => void check('')}>I don't know</button>
             </div>
           </>
         )}
       </div>
+      {quiz && marked && plates}
     </Shell>
   );
 }

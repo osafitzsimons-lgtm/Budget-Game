@@ -8,9 +8,11 @@ import { stopSpeaking } from './audio';
 import { Home } from './home';
 import { Learn } from './learn';
 import { Practice } from './practice';
+import { Quiz, QuizHome } from './quiz';
 import { ScenePlay } from './scene';
 import { Settings } from './settings';
 import { useSaved } from './store';
+import { Words } from './words';
 
 const route = () => location.hash.replace(/^#\/?/, '').split('/');
 
@@ -38,8 +40,10 @@ function App() {
 
   if (name === 'settings') return <Settings />;
   if (name === 'round') return <Practice key="round" decks={decks} speaker={speaker} title="Everything" />;
-  const deck = (name === 'deck' || name === 'learn') && findDeck(decks, id, ids);
+  if (name === 'words') return <Words decks={decks} />;
+  const deck = (name === 'deck' || name === 'learn' || name === 'quiz') && findDeck(decks, id, ids);
   if (name === 'learn' && (deck || id === 'all')) return <Learn key={`${id}/${ids}`} decks={deck ? [deck] : decks} all={decks.flatMap((d) => d.phrases)} reteach={id === 'pick'} />;
+  if (name === 'quiz') return deck || id === 'all' ? <Quiz key={`${id}/${ids}`} decks={deck ? [deck] : decks} /> : <QuizHome decks={decks} />;
   if (deck) return <Practice key={`${id}/${ids}`} decks={[deck]} speaker={speaker} title={deck.title} />;
   const scene = name === 'scene' && SCENES.find((x) => x.id === id);
   if (scene) return <ScenePlay key={id} scene={scene} speaker={speaker} />;

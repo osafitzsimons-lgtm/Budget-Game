@@ -1,9 +1,9 @@
 /** Plans a Learn lesson: meet a word, pick its meaning, type it with help, then type it from memory. */
 import type { Colour } from '../shared/khmer';
 import { soundOf, type Deck, type Phrase } from '../shared/phrases';
-import type { ItemProgress } from './rounds';
+import type { Memory } from './memory';
 
-export type Kind = 'meet' | 'pick' | 'type' | 'recall';
+export type Kind = 'meet' | 'pick' | 'type' | 'recall' | 'quiz';
 export interface Step {
   kind: Kind;
   phrase: Phrase;
@@ -18,7 +18,7 @@ export const NEW_PER_LESSON = 4;
 const REVIEWS = 4;
 const MAX_REPEATS = 2;
 
-function shuffle<T>(list: T[], random: () => number): T[] {
+export function shuffle<T>(list: T[], random: () => number): T[] {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -41,7 +41,7 @@ interface Plan {
   decks: Deck[];
   /** Everything there is, for wrong answers when a deck is too small. */
   all: Phrase[];
-  learn: Record<string, ItemProgress>;
+  learn: Record<string, Memory>;
   now: number;
   /** Teach these from scratch even if they've been learned before. */
   reteach?: boolean;
@@ -50,11 +50,14 @@ interface Plan {
 
 export function buildLesson({ decks, all, learn, now, reteach, random = Math.random }: Plan): Step[] {
   const pool = decks.flatMap((d) => d.phrases);
-  const known = pool.filter((ph) => learn[ph.id]).sort((a, b) => learn[a.id].due - learn[b.id].due);
+  const seen = pool.filter((ph) => learn[ph.id]).sort((a, b) => learn[a.id].due - learn[b.id].due);
+  // Learnt words are checked in the quiz, where there are no hints. They only show up here if nothing else is left.
+  const learning = seen.filter((ph) => !learn[ph.id].learnt);
+  const known = learning.length ? learning : seen;
   const fresh = (reteach ? pool : pool.filter((ph) => !learn[ph.id])).slice(0, NEW_PER_LESSON);
   const due = reteach ? [] : known.filter((ph) => learn[ph.id].due <= now);
   // Nothing new left: a pure memory test, starting with whatever is closest to being forgotten.
-  const reviews = fresh.length ? due.slice(0, REVIEWS) : known.slice(0, REVIEWS * 2);
+  const reviews = fresh.length ? (learning.length ? due.slice(0, REVIEWS) : []) : known.slice(0, REVIEWS * 2);
 
   const wrongs = pool.length >= 8 ? pool : all;
   const steps: Step[] = reviews.map((phrase) => ({ kind: 'recall', phrase }));

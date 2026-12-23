@@ -3,7 +3,7 @@ import type { Colour } from '../shared/khmer';
 import type { Deck, Phrase } from '../shared/phrases';
 
 export interface ItemProgress {
-  /** 0 = just met it, 6 = solid. Goes up on green, down on red. */
+  /** 0 = just met it, 8 = solid. Goes up on green, down on red. */
   level: number;
   /** When to bring it back (ms). */
   due: number;
@@ -11,8 +11,9 @@ export interface ItemProgress {
 }
 
 const MIN = 60_000;
-const DAY = 24 * 60 * MIN;
-const WAIT = [0, 10 * MIN, DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY];
+export const DAY = 24 * 60 * MIN;
+/** How long to leave it, by level. */
+export const WAIT = [0, 10 * MIN, DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY, 75 * DAY, 150 * DAY];
 
 export const ROUND_SIZE = 8;
 const MAX_NEW = 5;

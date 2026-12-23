@@ -50,6 +50,14 @@ Measured with the prompts in `src/worker/judge.ts` and the cut-offs in `src/shar
 
 The real-speaker rows use the overall score only, on phrases from Google's FLEURS set rather than this app's. It's weakest at spotting one wrong word in an otherwise good line.
 
+## Quiz out, Learnt and the dictionary
+
+**Quiz out** gives you the English and nothing else. Pass, and the word moves to **Learnt**. If the marker is too strict about how you spelled the sounds, "I got it right" overrules it (in Learn mode too, unless you listened to a word first).
+
+Learnt words come back for a check at growing gaps: a day or more at first, then 3, 7, 16, 35, 75 and 150 days. Miss one and it goes back to Learn. Quizzing early doesn't stretch the gap.
+
+The **dictionary** lists everything with the odds that you'd recall it right now. The odds fall over time along the FSRS forgetting curve, and more slowly the more checks you've passed. Checks are timed for when they're still about 90%. They're an estimate from typical learners, not fitted to you. The code is in `src/web/memory.ts`. Saying a line right in a speaking round with the words hidden counts too.
+
 ## How typing is marked
 
 `src/shared/typed.ts` compares letters, on the device. There is no single right way to write Khmer in English letters, so `oo`/`ou`, `w`/`v`, `j`/`ch`, `ae`/`ea`, a missing `h`, a doubled letter or a small vowel inside a cluster ("pinaek" for `phnaek`) all pass, and so do common spellings such as "awkun" for `or-kun`. A different word doesn't: the tests check that no phrase is ever accepted as another. The teaching notes are in `src/shared/tips.ts` and the lesson plan in `src/web/lesson.ts`.

@@ -5,6 +5,7 @@ import { spellingTip } from '../shared/tips';
 import { canSpeak, speak } from './audio';
 import { feedback, nonResult } from './feedback';
 import type { Heard } from './listen';
+import { recalled } from './memory';
 import { buildRound, FROM_MEMORY, RANK, record } from './rounds';
 import { Cloth, CloseButton, MicButton, phaseLabel, Plates, Stage, useMic } from './stage';
 import { load, save } from './store';
@@ -31,6 +32,7 @@ export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Sp
 
   const slot = slots[at] as Slot | undefined;
   const phrase = slot?.phrase;
+  const hidden = !!slot?.fromMemory && !peek && !heard;
 
   const next = () => {
     clearTimeout(timer.current);
@@ -59,7 +61,10 @@ export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Sp
     setHeard(o.heard);
     setTries((n) => n + 1);
     setSlots((list) => list.map((s, i) => (i === at && (!s.best || RANK[colour] > RANK[s.best]) ? { ...s, best: colour } : s)));
-    save({ items: record(load().items, phrase.id, colour, Date.now(), tries === 0 && !slot?.again) });
+    const first = tries === 0 && !slot?.again;
+    save({ items: record(load().items, phrase.id, colour, Date.now(), first) });
+    // Said right with the words hidden and no listening counts as remembering it. A miss doesn't count against you: it may be the listener.
+    if (first && hidden && !used.length && colour === 'green') save({ learn: recalled(load().learn, phrase.id, colour, Date.now(), true) });
   };
 
   // Green moves on by itself, after a moment to enjoy it.
@@ -97,7 +102,6 @@ export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Sp
   }
 
   const text = khmerOf(phrase);
-  const hidden = slot.fromMemory && !peek && !heard;
   const said = heard && feedback(heard, tries);
   const audible = canSpeak(text) && !mic.phase;
   const tapWord = (c: Chunk, i: number) => {
