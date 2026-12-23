@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Colour } from '../shared/khmer';
 import { khmerOf, type Deck, type Phrase, type Speaker } from '../shared/phrases';
-import { spellingTip } from '../shared/spelling';
+import { spellingTip } from '../shared/tips';
 import { canSpeak, speak } from './audio';
 import { feedback, nonResult } from './feedback';
 import type { Heard } from './listen';
-import { buildRound, FROM_MEMORY, update } from './rounds';
+import { buildRound, FROM_MEMORY, RANK, record } from './rounds';
 import { Cloth, CloseButton, MicButton, phaseLabel, Plates, Stage, useMic } from './stage';
 import { load, save } from './store';
 
@@ -16,8 +16,6 @@ interface Slot {
   again?: boolean;
   fromMemory: boolean;
 }
-
-const RANK: Record<Colour, number> = { red: 0, yellow: 1, green: 2 };
 
 export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Speaker; title: string }) {
   const newRound = (): Slot[] => buildRound(decks, load().items, Date.now()).map((phrase) => ({ phrase, fromMemory: (load().items[phrase.id]?.level ?? 0) >= FROM_MEMORY }));
@@ -59,10 +57,7 @@ export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Sp
     setHeard(o.heard);
     setTries((n) => n + 1);
     setSlots((list) => list.map((s, i) => (i === at && (!s.best || RANK[colour] > RANK[s.best]) ? { ...s, best: colour } : s)));
-    const { items } = load();
-    const prev = items[phrase.id];
-    if (tries === 0 && !slot?.again) save({ items: { ...items, [phrase.id]: update(prev, colour, Date.now()) } });
-    else if (prev && RANK[colour] > RANK[prev.last]) save({ items: { ...items, [phrase.id]: { ...prev, level: Math.max(prev.level, colour === 'green' ? 1 : 0), last: colour } } });
+    save({ items: record(load().items, phrase.id, colour, Date.now(), tries === 0 && !slot?.again) });
   };
 
   // Green moves on by itself, after a moment to enjoy it.
@@ -183,6 +178,7 @@ function Summary({ slots, title, onAgain }: { slots: Slot[]; title: string; onAg
       )}
       <div class="actions">
         <button type="button" class="primary" onClick={onAgain}>Another round of {title.toLowerCase()}</button>
+        {rest.length > 0 && <a class="outline" href={`#/learn/pick/${rest.map((s) => s.phrase.id).join('+')}`}>Learn the ones you missed</a>}
         <a class="secondary" href="#/">Back to all phrases</a>
       </div>
     </main>

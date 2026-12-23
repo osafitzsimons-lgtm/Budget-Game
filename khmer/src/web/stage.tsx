@@ -2,7 +2,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Colour } from '../shared/khmer';
-import type { Phrase, Speaker } from '../shared/phrases';
+import type { Chunk, Phrase, Speaker } from '../shared/phrases';
+import { firstLetters } from '../shared/typed';
 import { chime, stopSpeaking } from './audio';
 import { listenFor, type Outcome, type Phase, type Session } from './listen';
 
@@ -30,17 +31,34 @@ export function useMic(speaker: Speaker) {
 
 export type Mic = ReturnType<typeof useMic>;
 
-export function Plates({ phrase, colours, hidden }: { phrase: Phrase; colours?: Colour[]; hidden?: boolean }) {
+interface PlatesProps {
+  phrase: Phrase;
+  colours?: Colour[];
+  hidden?: boolean;
+  /** First letters only. */
+  hint?: boolean;
+  /** Leave out the meanings. */
+  bare?: boolean;
+  /** Makes each word a button. */
+  onWord?(chunk: Chunk): void;
+}
+
+export function Plates({ phrase, colours, hidden, hint, bare, onWord }: PlatesProps) {
   return (
     <div class={`plates ${phrase.chunks.length > 4 ? 'many' : ''}`} aria-label={hidden ? 'Hidden until you say it' : undefined}>
       {phrase.chunks.map((c, i) => (
-        <div class="plate" key={i} data-colour={colours?.[i]} data-hidden={hidden || undefined}>
-          <span class="say">{c.say}</span>
-          <span class="gloss">{c.en}</span>
-        </div>
+        <PlateBox key={i} colour={colours?.[i]} hidden={hidden} onTap={onWord && (() => onWord(c))}>
+          <span class="say">{hint ? firstLetters(c.say) : c.say}</span>
+          {!bare && <span class="gloss">{c.en}</span>}
+        </PlateBox>
       ))}
     </div>
   );
+}
+
+function PlateBox({ colour, hidden, onTap, children }: { colour?: Colour; hidden?: boolean; onTap?(): void; children: ComponentChildren }) {
+  const look = { class: 'plate', 'data-colour': colour, 'data-hidden': hidden || undefined };
+  return onTap ? <button type="button" {...look} onClick={onTap}>{children}</button> : <div {...look}>{children}</div>;
 }
 
 const PHASE_LABEL: Record<Phase, string> = { waiting: 'Listening. Say it now', speaking: 'I can hear you', thinking: 'Checking' };
@@ -70,7 +88,7 @@ export function MicButton({ mic, onTap, label = 'Speak' }: { mic: Mic; onTap(): 
 }
 
 /** Strip of cloth: one check per phrase, dyed by how well you last said it. */
-export function Cloth({ cells, at, label }: { cells: (Colour | 'new')[]; at?: number; label: string }) {
+export function Cloth({ cells, at, label }: { cells: (Colour | 'new' | 'seen')[]; at?: number; label: string }) {
   return (
     <div class="cloth" role="img" aria-label={label}>
       {cells.map((c, i) => (

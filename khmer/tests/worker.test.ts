@@ -43,7 +43,10 @@ describe('recordings', () => {
     for (const me of ['bong', 'oun'] as Role[])
       for (const gender of ['m', 'f'] as Gender[]) {
         const speaker = { me, gender };
-        for (const ph of decksFor(speaker).flatMap((d) => d.phrases)) need(khmerOf(ph), gender);
+        for (const ph of decksFor(speaker).flatMap((d) => d.phrases)) {
+          need(khmerOf(ph), gender);
+          for (const c of ph.chunks) need(c.kh, gender);
+        }
         for (const sc of SCENES)
           for (const l of [...sc.beats.flatMap((b) => b.them ?? []), ...Object.values(sc.endings)]) need(line(l, speaker).kh, gender === 'm' ? 'f' : 'm');
       }

@@ -8,7 +8,10 @@ export type EnginePref = 'auto' | 'browser' | 'cloud';
 
 export interface Saved {
   v: 1;
+  /** Speaking progress. */
   items: Record<string, ItemProgress>;
+  /** Learn mode progress, kept apart: typing a word isn't the same as saying it. */
+  learn: Record<string, ItemProgress>;
   /** Scene id -> lines that were green out of lines said, best run. */
   scenes: Record<string, { green: number; total: number }>;
   speaker: Speaker;
@@ -18,7 +21,7 @@ export interface Saved {
 }
 
 const KEY = 'niyeay';
-const EMPTY: Saved = { v: 1, items: {}, scenes: {}, speaker: DEFAULT_SPEAKER, engine: 'auto', nativeFailed: false, sounds: true };
+const EMPTY: Saved = { v: 1, items: {}, learn: {}, scenes: {}, speaker: DEFAULT_SPEAKER, engine: 'auto', nativeFailed: false, sounds: true };
 
 let state: Saved | undefined;
 const watchers = new Set<() => void>();

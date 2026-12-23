@@ -8,7 +8,6 @@ import type { Heard } from './listen';
 import { Cloth, CloseButton, MicButton, phaseLabel, Plates, Stage, useMic } from './stage';
 import { load, save } from './store';
 
-const RANK: Record<Colour, number> = { red: 0, yellow: 1, green: 2 };
 
 /** Longest route through the scene, for the progress strip. */
 function longest(scene: Scene, id: string): number {
@@ -104,7 +103,7 @@ export function ScenePlay({ scene, speaker }: { scene: Scene; speaker: Speaker }
     if (o.kind !== 'heard') return setMessage(nonResult(o));
     setHeard(o.heard);
     if (o.heard.colour === 'red') return setMisses((n) => n + 1);
-    const colour = misses > 0 && RANK[o.heard.colour] === 2 ? 'yellow' : o.heard.colour;
+    const colour = misses > 0 && o.heard.colour === 'green' ? 'yellow' : o.heard.colour;
     window.setTimeout(() => go(o.heard.phrase, colour), 1500);
   };
 

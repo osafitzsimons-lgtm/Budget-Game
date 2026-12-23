@@ -14,7 +14,12 @@ for (const me of ['bong', 'oun'] as Role[]) {
   for (const gender of ['m', 'f'] as Gender[]) {
     const s = { me, gender };
     const them: Gender = gender === 'm' ? 'f' : 'm';
-    for (const d of decksFor(s)) for (const ph of d.phrases) add(khmerOf(ph), gender);
+    for (const d of decksFor(s))
+      for (const ph of d.phrases) {
+        add(khmerOf(ph), gender);
+        // Learn mode plays each word on its own.
+        for (const c of ph.chunks) add(c.kh, gender);
+      }
     for (const sc of SCENES) for (const l of [...sc.beats.flatMap((b) => b.them ?? []), ...Object.values(sc.endings)]) add(line(l, s).kh, them);
   }
 }

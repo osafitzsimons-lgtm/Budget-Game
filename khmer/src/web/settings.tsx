@@ -96,7 +96,7 @@ export function Settings() {
         type="button"
         class="secondary"
         onClick={() => {
-          if (confirm('Clear all your progress on this device?')) save({ items: {}, scenes: {} });
+          if (confirm('Clear all your progress on this device?')) save({ items: {}, learn: {}, scenes: {} });
         }}
       >
         Clear my progress

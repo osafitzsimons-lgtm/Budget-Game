@@ -11,6 +11,8 @@ export function Home({ decks }: { decks: Deck[] }) {
   const next = round.find((ph) => !ph.word) ?? round[0];
   const all = decks.flatMap((d) => d.phrases);
   const green = all.filter((ph) => s.items[ph.id]?.last === 'green').length;
+  const learned = all.filter((ph) => s.learn[ph.id]).length;
+  const due = all.filter((ph) => s.learn[ph.id]?.due <= Date.now()).length;
   const them = s.speaker.me === 'bong' ? 'oun' : 'bong';
   return (
     <main class="page home">
@@ -28,20 +30,26 @@ export function Home({ decks }: { decks: Deck[] }) {
         <h1>{next.en}</h1>
         <p class="hero-sub">{green ? `You've said ${green} of ${all.length} out loud and got green.` : 'Say it out loud. Green means they\'d understand you.'}</p>
         <a class="primary" href="#/round">{green ? 'Start a round' : 'Say your first one'}</a>
+        <a class="outline" href="#/learn/all">{due ? `Learn: ${due} to remember` : learned ? 'Learn more words' : 'Learn the words first'}</a>
       </section>
 
       <section>
         <h2>Phrases</h2>
+        <p class="section-intro">Tap one to say it out loud. Learn teaches it first, then you type it from memory.</p>
         <ul class="songbook">
           {decks.map((d) => {
             const cells = d.phrases.map((ph) => colourFor(s.items[ph.id]));
             const n = cells.filter((c) => c === 'green').length;
+            const known = d.phrases.filter((ph) => s.learn[ph.id]).length;
             return (
-              <li key={d.id}>
+              <li key={d.id} class="deck">
                 <a href={`#/deck/${d.id}`}>
                   <span class="song-title">{d.title}</span>
                   <span class="song-blurb">{d.blurb}</span>
                   <Cloth cells={cells} label={`${n} of ${cells.length} green`} />
+                </a>
+                <a class="learn-link" href={`#/learn/${d.id}`} aria-label={`Learn ${d.title}, ${known} of ${cells.length} learned`}>
+                  Learn <span>{known}/{cells.length}</span>
                 </a>
               </li>
             );

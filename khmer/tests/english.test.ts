@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { decksFor, type Gender, type Role } from '../src/shared/phrases';
 import { romanise } from '../src/shared/romanise';
 import { line, SCENES } from '../src/shared/scenes';
-import { spellingTip } from '../src/shared/spelling';
+import { spellingTip } from '../src/shared/tips';
 
 const KHMER = /\p{Script=Khmer}/u;
 const speakers = (['bong', 'oun'] as Role[]).flatMap((me) => (['m', 'f'] as Gender[]).map((gender) => ({ me, gender })));

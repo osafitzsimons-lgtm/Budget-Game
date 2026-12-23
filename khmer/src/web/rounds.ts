@@ -30,6 +30,16 @@ export function update(prev: ItemProgress | undefined, result: Colour, now: numb
   return { level: Math.max(0, level - 1), due: now, last: result };
 }
 
+export const RANK: Record<Colour, number> = { red: 0, yellow: 1, green: 2 };
+
+/** The first try decides when a phrase comes back. Getting it on a later try only repairs a miss. */
+export function record(items: Record<string, ItemProgress>, id: string, colour: Colour, now: number, first: boolean): Record<string, ItemProgress> {
+  const prev = items[id];
+  if (first) return { ...items, [id]: update(prev, colour, now) };
+  if (!prev || RANK[colour] <= RANK[prev.last]) return items;
+  return { ...items, [id]: { ...prev, level: Math.max(prev.level, colour === 'green' ? 1 : 0), last: colour } };
+}
+
 export function buildRound(decks: Deck[], items: Record<string, ItemProgress>, now: number, size = ROUND_SIZE): Phrase[] {
   const all = decks.flatMap((d) => d.phrases);
   const due = all.filter((ph) => items[ph.id] && items[ph.id].due <= now).sort((a, b) => items[a.id].due - items[b.id].due);

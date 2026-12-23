@@ -1,0 +1,267 @@
+/** Learn mode: teaches words, then makes you type them from memory. Runs on the recordings alone, no AI. */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { Colour } from '../shared/khmer';
+import { khmerOf, soundOf, type Deck, type Phrase } from '../shared/phrases';
+import { lessonNotes } from '../shared/tips';
+import { markTyped, type Marked } from '../shared/typed';
+import { canSpeak, chime, speak, stopSpeaking } from './audio';
+import { answer, buildLesson, results, type Step } from './lesson';
+import { record } from './rounds';
+import { Cloth, CloseButton, Plates } from './stage';
+import { load, save } from './store';
+
+const hear = (ph: Phrase, slow = false) => speak(khmerOf(ph), { slow });
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+export function Learn({ decks, all, reteach }: { decks: Deck[]; all: Phrase[]; reteach?: boolean }) {
+  const plan = () => buildLesson({ decks, all, learn: load().learn, now: Date.now(), reteach });
+  const [steps, setSteps] = useState<Step[]>(plan);
+  const [at, setAt] = useState(0);
+  const step = steps[at] as Step | undefined;
+
+  const next = () => {
+    stopSpeaking();
+    setAt((i) => i + 1);
+  };
+  const finish = (result: Colour | 'seen') => {
+    if (!step) return;
+    if (step.kind === 'recall' && result !== 'seen') save({ learn: record(load().learn, step.phrase.id, result, Date.now(), !step.again) });
+    setSteps((list) => answer(list, at, result));
+  };
+
+  if (!step) {
+    return (
+      <Summary
+        steps={steps}
+        onAgain={() => {
+          setSteps(plan());
+          setAt(0);
+        }}
+      />
+    );
+  }
+  const View = step.kind === 'meet' ? Meet : step.kind === 'pick' ? Pick : Type;
+  const top = (
+    <header class="stage-top">
+      <CloseButton />
+      <Cloth cells={steps.map((s) => s.result ?? 'new')} at={at} label={`Step ${at + 1} of ${steps.length}`} />
+    </header>
+  );
+  return <View key={at} step={step} top={top} finish={finish} next={next} />;
+}
+
+interface ViewProps {
+  step: Step;
+  top: preact.JSX.Element;
+  finish(result: Colour | 'seen'): void;
+  next(): void;
+}
+
+function Shell({ colour, top, children }: { colour?: Colour; top: preact.JSX.Element; children: preact.ComponentChildren }) {
+  return (
+    <main class="stage learn" data-colour={colour}>
+      <div class="flood" aria-hidden="true" />
+      {top}
+      <div class="stage-body">{children}</div>
+    </main>
+  );
+}
+
+/** Enter moves on, except when a button or the text box has its own use for it. */
+function useEnter(go: () => void, on = true) {
+  useEffect(() => {
+    if (!on) return;
+    const f = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.repeat || (e.target as HTMLElement).closest('button, a, input')) return;
+      e.preventDefault();
+      go();
+    };
+    addEventListener('keydown', f);
+    return () => removeEventListener('keydown', f);
+  });
+}
+
+function HearButtons({ phrase }: { phrase: Phrase }) {
+  if (!canSpeak(khmerOf(phrase))) return null;
+  return (
+    <div class="hear">
+      <button type="button" class="text-button" onClick={() => void hear(phrase)}>Hear it</button>
+      <button type="button" class="text-button" onClick={() => void hear(phrase, true)}>Hear it slowly</button>
+    </div>
+  );
+}
+
+function Meet({ step: { phrase }, top, finish, next }: ViewProps) {
+  useEffect(() => void hear(phrase), []);
+  const go = () => {
+    finish('seen');
+    next();
+  };
+  useEnter(go);
+  return (
+    <Shell top={top}>
+      <h1 class="cue">{phrase.en}</h1>
+      <Plates phrase={phrase} onWord={(c) => void speak(c.kh)} />
+      <HearButtons phrase={phrase} />
+      <ul class="notes">
+        {lessonNotes(phrase).map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+        <li class="quiet">{phrase.word ? 'Say it out loud with the voice a few times.' : 'Tap a word to hear it alone, then say the whole line with the voice.'}</li>
+      </ul>
+      <button type="button" class="primary" onClick={go}>Got it</button>
+    </Shell>
+  );
+}
+
+function Pick({ step: { phrase, options = [] }, top, finish, next }: ViewProps) {
+  const [picked, setPicked] = useState<Phrase | null>(null);
+  const right = picked?.id === phrase.id;
+  useEffect(() => void hear(phrase), []);
+  useEnter(next, !!picked);
+
+  const choose = async (ph: Phrase) => {
+    if (picked) return;
+    const colour = ph.id === phrase.id ? 'green' : 'red';
+    setPicked(ph);
+    finish(colour);
+    chime(colour);
+  };
+  useEffect(() => {
+    if (!right) return;
+    const t = setTimeout(next, 1100);
+    return () => clearTimeout(t);
+  }, [right]);
+
+  return (
+    <Shell top={top} colour={picked ? (right ? 'green' : 'red') : undefined}>
+      <h1 class="cue small">What does this mean?</h1>
+      <Plates phrase={phrase} bare={!picked} />
+      <HearButtons phrase={phrase} />
+      <ul class="answers">
+        {options.map((ph) => (
+          <li key={ph.id}>
+            <button type="button" disabled={!!picked} data-colour={picked && (ph.id === phrase.id ? 'green' : ph === picked ? 'red' : undefined)} onClick={() => void choose(ph)}>
+              {ph.en}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {picked && !right && <button type="button" class="primary" onClick={next}>Next</button>}
+    </Shell>
+  );
+}
+
+function Type({ step: { kind, phrase, again }, top, finish, next }: ViewProps) {
+  const memory = kind === 'recall';
+  const [text, setText] = useState('');
+  const [marked, setMarked] = useState<Marked | null>(null);
+  const [helped, setHelped] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const live = useRef(true);
+  useLayoutEffect(() => {
+    input.current?.focus();
+    return () => void (live.current = false);
+  }, []);
+
+  const check = async (answered: string) => {
+    const m = markTyped(phrase, answered);
+    // Needing the first letters means you nearly had it.
+    const colour = memory && helped && m.colour === 'green' ? 'yellow' : m.colour;
+    setMarked({ ...m, colour });
+    finish(colour);
+    chime(colour);
+    await wait(420);
+    if (!live.current) return;
+    await hear(phrase);
+    if (colour !== 'green' || !live.current) return;
+    // Leave time to read the note when it was spelled differently.
+    await wait(m.exact ? 500 : 1900);
+    if (live.current) next();
+  };
+  useEnter(next, !!marked);
+
+  const said = marked && verdict(phrase, marked, helped && memory, text);
+  return (
+    <Shell top={top} colour={marked?.colour}>
+      <h1 class="cue">{phrase.en}</h1>
+      <Plates phrase={phrase} colours={marked?.chunkColours} hint={!marked && (!memory || helped)} hidden={!marked && memory && !helped} onWord={marked ? (c) => void speak(c.kh) : undefined} />
+      <form
+        class="typing"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (marked) next();
+          else if (text.trim()) void check(text);
+        }}
+      >
+        <input
+          ref={input}
+          type="text"
+          value={text}
+          onInput={(e) => !marked && setText(e.currentTarget.value)}
+          readOnly={!!marked}
+          aria-label={`Type "${phrase.en}" in Khmer, in English letters`}
+          placeholder="Type how it sounds"
+          autocomplete="off"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck={false}
+          enterkeyhint={marked ? 'next' : 'go'}
+        />
+        <button type="submit" class="primary" disabled={!marked && !text.trim()}>{marked ? 'Next' : 'Check'}</button>
+      </form>
+      <div class="status" aria-live="polite">
+        {said ? (
+          <>
+            <p class="status-title">{said.title}</p>
+            {said.detail && <p>{said.detail}</p>}
+          </>
+        ) : (
+          <>
+            <p class="quiet">{again ? 'One more go at this one.' : memory ? 'From memory. Spelling is loose, the sounds count.' : 'The first letters are there to help.'}</p>
+            <div class="hear">
+              {memory && !helped && <button type="button" class="text-button" onClick={() => { setHelped(true); input.current?.focus(); }}>First letters</button>}
+              {!memory && canSpeak(khmerOf(phrase)) && <button type="button" class="text-button" onClick={() => { void hear(phrase); input.current?.focus(); }}>Hear it</button>}
+              <button type="button" class="text-button" onClick={() => void check('')}>I don't know</button>
+            </div>
+          </>
+        )}
+      </div>
+    </Shell>
+  );
+}
+
+function verdict(phrase: Phrase, m: Marked, helped: boolean, text: string): { title: string; detail?: string } {
+  if (m.colour === 'green') return { title: 'Got it', detail: m.exact ? undefined : `Here it's spelled “${soundOf(phrase)}”.` };
+  if (helped && m.chunkColours.every((c) => c === 'green')) return { title: 'Right, with help', detail: 'Next time without the first letters.' };
+  const weak = phrase.chunks.filter((_, i) => m.chunkColours[i] !== 'green').map((c) => c.say);
+  if (m.colour === 'yellow') return { title: 'Close', detail: weak.length < phrase.chunks.length ? `Look at “${weak.join(' … ')}” again.` : `You put “${text.trim()}”.` };
+  return { title: text.trim() ? 'Not that one' : 'Here it is', detail: 'Read it, say it with the voice. It comes back in a moment.' };
+}
+
+function Summary({ steps, onAgain }: { steps: Step[]; onAgain(): void }) {
+  const list = useMemo(() => results(steps), [steps]);
+  const green = list.filter((r) => r.colour === 'green').length;
+  return (
+    <main class="page summary">
+      <h1>{green === list.length ? `All ${list.length} remembered` : `${green} of ${list.length} remembered`}</h1>
+      <Cloth cells={list.map((r) => r.colour)} label={`${green} of ${list.length} typed from memory`} />
+      <ul class="lines">
+        {list.map(({ phrase }) => (
+          <li key={phrase.id}>
+            <span class="line-en">{phrase.en}</span>
+            <span class="line-say">{soundOf(phrase)}</span>
+            {canSpeak(khmerOf(phrase)) && (
+              <button type="button" class="text-button" onClick={() => void hear(phrase)} aria-label={`Hear ${phrase.en}`}>Hear it</button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div class="actions">
+        <a class="primary" href={`#/deck/pick/${list.map((r) => r.phrase.id).join('+')}`}>Now say them out loud</a>
+        <button type="button" class="secondary" onClick={onAgain}>Another lesson</button>
+        <a class="secondary" href="#/">Back to all phrases</a>
+      </div>
+    </main>
+  );
+}

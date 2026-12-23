@@ -6,6 +6,8 @@ A phone-first Khmer speaking game (the name means "speak"). There's no Khmer scr
 - **yellow**: close, with the word to work on marked
 - **red**: it didn't get it
 
+Speaking is the main mode. **Learn** is the second one, and it uses no AI at all: it teaches four new words or lines at a time (meaning, word by word breakdown, how the line is built, voice), checks you know what they mean, has you type them with the first letters showing, then from memory. What you learn comes back for review on a schedule, and each lesson ends by sending you to say those words out loud.
+
 There are 110 key words and lines in 8 sets. Flirting comes first, basics last. There are also 3 role plays where the other person talks and your spoken answer decides what happens next. Lines you get right come back later with the text hidden.
 
 It's separate from the budget app in this repo and shares no code or data with it.
@@ -48,6 +50,10 @@ Measured with the prompts in `src/worker/judge.ts` and the cut-offs in `src/shar
 
 The real-speaker rows use the overall score only, on phrases from Google's FLEURS set rather than this app's. It's weakest at spotting one wrong word in an otherwise good line.
 
+## How typing is marked
+
+`src/shared/typed.ts` compares letters, on the device. There is no single right way to write Khmer in English letters, so `oo`/`ou`, `w`/`v`, `j`/`ch`, a missing `h` or a doubled letter all pass, and so do common spellings such as "awkun" for `or-kun`. A different word doesn't: the tests check that no phrase is ever accepted as another. The teaching notes are in `src/shared/tips.ts` and the lesson plan in `src/web/lesson.ts`.
+
 ## Change the phrases
 
 Phrases are in `src/shared/phrases.ts` and role plays in `src/shared/scenes.ts`. After changing any Khmer, make the missing recordings (needs `ffmpeg` and `pip install edge-tts`):
@@ -56,7 +62,7 @@ Phrases are in `src/shared/phrases.ts` and role plays in `src/shared/scenes.ts`.
 npx tsx scripts/audio-list.ts | python3 scripts/make-audio.py
 ```
 
-`npm test` fails if a line has no recording. The recordings are Microsoft's Khmer voices, fetched with `edge-tts`, an unofficial client. Check the licensing before using them in anything commercial.
+`npm test` fails if a line or a single word has no recording. The recordings are Microsoft's Khmer voices, fetched with `edge-tts`, an unofficial client. Check the licensing before using them in anything commercial.
 
 A native speaker hasn't checked the phrases yet.
 
