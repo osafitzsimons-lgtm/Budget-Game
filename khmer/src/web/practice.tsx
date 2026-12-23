@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Colour } from '../shared/khmer';
 import { khmerOf, type Deck, type Phrase, type Speaker } from '../shared/phrases';
+import { spellingTip } from '../shared/spelling';
 import { canSpeak, speak } from './audio';
 import { feedback, nonResult } from './feedback';
 import type { Heard } from './listen';
@@ -142,7 +143,7 @@ export function Practice({ decks, speaker, title }: { decks: Deck[]; speaker: Sp
         ) : message ? (
           <p>{message}</p>
         ) : (
-          <p class="quiet">{slot.again ? 'One more go at this one.' : hidden ? 'From memory. Tap the mic and say it.' : (phrase.note ?? 'Tap the mic and say it out loud.')}</p>
+          <p class="quiet">{slot.again ? 'One more go at this one.' : hidden ? 'From memory. Tap the mic and say it.' : (phrase.note ?? spellingTip(phrase) ?? 'Tap the mic and say it out loud.')}</p>
         )}
       </div>
     </Stage>

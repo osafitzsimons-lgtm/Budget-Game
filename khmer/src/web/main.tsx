@@ -1,5 +1,4 @@
 import '@fontsource-variable/kantumruy-pro/index.css';
-import '@fontsource/moul/khmer-400.css';
 import './styles.css';
 import { render } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';

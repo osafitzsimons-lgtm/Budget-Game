@@ -35,7 +35,6 @@ export function Plates({ phrase, colours, hidden }: { phrase: Phrase; colours?: 
     <div class={`plates ${phrase.chunks.length > 4 ? 'many' : ''}`} aria-label={hidden ? 'Hidden until you say it' : undefined}>
       {phrase.chunks.map((c, i) => (
         <div class="plate" key={i} data-colour={colours?.[i]} data-hidden={hidden || undefined}>
-          <span class="kh" lang="km">{c.kh}</span>
           <span class="say">{c.say}</span>
           <span class="gloss">{c.en}</span>
         </div>

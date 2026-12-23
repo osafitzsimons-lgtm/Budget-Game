@@ -36,7 +36,6 @@ export interface Phrase {
 export interface Deck {
   id: string;
   title: string;
-  kh: string;
   blurb: string;
   phrases: Phrase[];
 }
@@ -52,7 +51,6 @@ const RAW: (Omit<Deck, 'phrases'> & { phrases: RawPhrase[] })[] = [
   {
     id: 'compliments',
     title: 'Compliments',
-    kh: 'សរសើរ',
     blurb: 'Eyes, smile, hair, and "so"',
     phrases: [
       w('saat', 'beautiful', "ស្អាត|s'aat|beautiful", 'A tiny catch in the throat after the s: s, stop, aat.'),
@@ -76,7 +74,6 @@ const RAW: (Omit<Deck, 'phrases'> & { phrases: RawPhrase[] })[] = [
   {
     id: 'flirt',
     title: 'Make a move',
-    kh: 'ញ៉ែ',
     blurb: 'Like, miss, love, and teasing',
     phrases: [
       w('nyae', 'to flirt', 'ញ៉ែ|nyae|flirt', 'Slang. Everyone knows it and it usually gets a laugh.', ['ញែ']),
@@ -101,7 +98,6 @@ const RAW: (Omit<Deck, 'phrases'> & { phrases: RawPhrase[] })[] = [
   {
     id: 'icebreakers',
     title: 'Break the ice',
-    kh: 'ចាប់ផ្តើម',
     blurb: 'Say hi, get a name, sit down',
     phrases: [
       w('chmuoh', 'name', 'ឈ្មោះ|chhmuoh|name', 'One quick syllable. The "chh" has a puff of air.'),
@@ -121,7 +117,6 @@ const RAW: (Omit<Deck, 'phrases'> & { phrases: RawPhrase[] })[] = [
   {
     id: 'ask-out',
     title: 'Ask them out',
-    kh: 'ណាត់ជួប',
     blurb: 'Free tonight, coffee, number',
     phrases: [
       w('tumne', 'free / not busy', 'ទំនេរ|tum-ne|free'),
@@ -145,7 +140,6 @@ const RAW: (Omit<Deck, 'phrases'> & { phrases: RawPhrase[] })[] = [
   {
     id: 'sweet',
     title: 'Sweet talk',
-    kh: 'មាត់ផ្អែម',
     blurb: 'Good morning, good night, hugs',
     phrases: [
       w('somlanh', 'darling', 'សម្លាញ់|som-lanh|darling'),
@@ -165,7 +159,6 @@ const RAW: (Omit<Deck, 'phrases'> & { phrases: RawPhrase[] })[] = [
   {
     id: 'keep-going',
     title: 'Keep it going',
-    kh: 'បន្តទៀត',
     blurb: "When you're lost or in trouble",
     phrases: [
       w('yeut', 'slow', 'យឺតៗ|yeut-yeut|slowly', undefined, ['យឺត', 'យឺតយឺត']),
@@ -187,7 +180,6 @@ const RAW: (Omit<Deck, 'phrases'> & { phrases: RawPhrase[] })[] = [
   {
     id: 'night-out',
     title: 'Night out',
-    kh: 'ដើរលេង',
     blurb: 'Cheers, one more, the bill',
     phrases: [
       w('toh', "let's go!", 'តោះ|toh|let\'s go'),
@@ -206,7 +198,6 @@ const RAW: (Omit<Deck, 'phrases'> & { phrases: RawPhrase[] })[] = [
   {
     id: 'basics',
     title: 'Basics',
-    kh: 'មូលដ្ឋាន',
     blurb: 'The ones you know. Keep them sharp',
     phrases: [
       w('hello', 'hello', 'សួស្តី|sues-dey|hello', undefined, ['សួស្ដី', 'សួរស្តី']),

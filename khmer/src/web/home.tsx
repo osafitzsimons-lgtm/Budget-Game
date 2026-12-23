@@ -1,4 +1,4 @@
-import { khmerOf, type Deck } from '../shared/phrases';
+import { soundOf, type Deck } from '../shared/phrases';
 import { SCENES } from '../shared/scenes';
 import { buildRound } from './rounds';
 import { Cloth } from './stage';
@@ -15,15 +15,15 @@ export function Home({ decks }: { decks: Deck[] }) {
   return (
     <main class="page home">
       <header class="home-top">
-        <span class="logo" lang="km" aria-label="Niyeay">និយាយ</span>
+        <span class="logo">Niyeay</span>
         <a class="icon-button" href="#/settings" aria-label="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
         </a>
       </header>
 
       <section class="hero">
-        <p class="hero-kh" lang="km">
-          <span>{khmerOf(next)}</span>
+        <p class="hero-line">
+          <span>{soundOf(next)}</span>
         </p>
         <h1>{next.en}</h1>
         <p class="hero-sub">{green ? `You've said ${green} of ${all.length} out loud and got green.` : 'Say it out loud. Green means they\'d understand you.'}</p>
@@ -40,7 +40,6 @@ export function Home({ decks }: { decks: Deck[] }) {
               <li key={d.id}>
                 <a href={`#/deck/${d.id}`}>
                   <span class="song-title">{d.title}</span>
-                  <span class="song-kh" lang="km">{d.kh}</span>
                   <span class="song-blurb">{d.blurb}</span>
                   <Cloth cells={cells} label={`${n} of ${cells.length} green`} />
                 </a>

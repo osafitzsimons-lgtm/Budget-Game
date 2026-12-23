@@ -24,7 +24,6 @@ export function ScenePlay({ scene, speaker }: { scene: Scene; speaker: Speaker }
   const [heard, setHeard] = useState<Heard | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [misses, setMisses] = useState(0);
-  const [english, setEnglish] = useState(false);
   const [lastLine, setLastLine] = useState<string | null>(null);
   const mic = useMic(speaker);
 
@@ -56,7 +55,6 @@ export function ScenePlay({ scene, speaker }: { scene: Scene; speaker: Speaker }
     return (
       <main class="page summary">
         <p class="them-plate">
-          <span lang="km" class="kh">{end.kh}</span>
           <span class="say">{end.say}</span>
           <span class="gloss">{end.en}</span>
         </p>
@@ -73,7 +71,6 @@ export function ScenePlay({ scene, speaker }: { scene: Scene; speaker: Speaker }
               setLastLine(null);
               setHeard(null);
               setMisses(0);
-              setEnglish(false);
             }}
           >
             Play it again
@@ -90,7 +87,6 @@ export function ScenePlay({ scene, speaker }: { scene: Scene; speaker: Speaker }
     setHeard(null);
     setMessage(null);
     setMisses(0);
-    setEnglish(false);
     const to = beat.replies.find((r) => r.say === said.id)?.to;
     if (to) return setBeatId(to);
     const { scenes } = load();
@@ -139,11 +135,10 @@ export function ScenePlay({ scene, speaker }: { scene: Scene; speaker: Speaker }
       }
     >
       {them ? (
-        <button type="button" class="them-plate" onClick={() => setEnglish((v) => !v)} aria-expanded={english}>
-          <span lang="km" class="kh">{them.kh}</span>
+        <p class="them-plate">
           <span class="say">{them.say}</span>
-          <span class="gloss">{english ? them.en : 'Tap for English'}</span>
-        </button>
+          <span class="gloss">{them.en}</span>
+        </p>
       ) : (
         <p class="place">{scene.place}</p>
       )}

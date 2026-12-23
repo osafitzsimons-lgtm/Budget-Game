@@ -1,6 +1,6 @@
-# Niyeay (និយាយ, "speak")
+# Niyeay
 
-A phone-first Khmer speaking game. It shows you a word or line, you say it out loud, and the screen turns:
+A phone-first Khmer speaking game (the name means "speak"). There's no Khmer script anywhere on screen: every line is sounded out in English letters, with the meaning underneath. It shows you a word or line, you say it out loud, and the screen turns:
 
 - **green**: it understood you
 - **yellow**: close, with the word to work on marked
