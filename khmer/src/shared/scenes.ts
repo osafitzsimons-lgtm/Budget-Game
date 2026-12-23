@@ -1,4 +1,4 @@
-import { fill, fillEnglish, type Speaker } from './phrases';
+import { fill, fillEnglish, type Role, type Speaker } from './phrases';
 
 /**
  * Role plays. The other person talks, you answer out loud with one of the lines you've practised.
@@ -9,6 +9,8 @@ export interface Reply {
   say: string;
   /** Beat to jump to. Omit to end the scene. */
   to?: string;
+  /** Only offered to a player who goes by this. */
+  as?: Role;
 }
 
 export interface Beat {
@@ -122,7 +124,8 @@ export const SCENES: Scene[] = [
         replies: [
           { say: 'beautiful-today', to: 'eaten' },
           { say: 'so-beautiful', to: 'eaten' },
-          { say: 'so-handsome', to: 'eaten' },
+          // Calls them bong, so it only fits when the player is oun.
+          { say: 'so-handsome', to: 'eaten', as: 'oun' },
         ],
       },
       {
@@ -230,6 +233,8 @@ export const SCENES: Scene[] = [
     },
   },
 ];
+
+export const repliesFor = (beat: Beat, s: Speaker): Reply[] => beat.replies.filter((r) => !r.as || r.as === s.me);
 
 export function line(l: { kh: string; say: string; en: string }, s: Speaker): { kh: string; say: string; en: string } {
   return {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Colour } from '../shared/khmer';
 import { khmerOf, phraseIndex, soundOf, type Phrase, type Speaker } from '../shared/phrases';
-import { line, type Scene } from '../shared/scenes';
+import { line, repliesFor, type Scene } from '../shared/scenes';
 import { canSpeak, speak, theirs } from './audio';
 import { feedback, nonResult } from './feedback';
 import type { Heard } from './listen';
@@ -27,7 +27,7 @@ export function ScenePlay({ scene, speaker }: { scene: Scene; speaker: Speaker }
   const mic = useMic(speaker);
 
   const beat = scene.beats.find((b) => b.id === beatId)!;
-  const replies = beat.replies.map((r) => index.get(r.say)!);
+  const replies = repliesFor(beat, speaker).map((r) => index.get(r.say)!);
   const them = beat.them && line(beat.them, speaker);
 
   useEffect(() => {

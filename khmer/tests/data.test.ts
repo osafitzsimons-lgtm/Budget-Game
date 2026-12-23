@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { decksFor, khmerOf, phraseIndex, type Speaker } from '../src/shared/phrases';
-import { line, SCENES } from '../src/shared/scenes';
+import { decksFor, khmerOf, phraseIndex, type Speaker, soundOf } from '../src/shared/phrases';
+import { line, SCENES, repliesFor } from '../src/shared/scenes';
 
 const speakers: Speaker[] = (['bong', 'oun'] as const).flatMap((me) => (['m', 'f'] as const).map((gender) => ({ me, gender })));
 const KHMER = /^[\u1780-\u17d2\u17d7]+$/;
@@ -54,5 +54,13 @@ describe('scenes', () => {
     expect(seen.size).toBe(scene.beats.length);
     expect(scene.endings['*']).toBeTruthy();
     for (const s of speakers) for (const b of scene.beats) if (b.them) expect(Object.values(line(b.them, s)).join(' ')).not.toMatch(/[{}]/);
+  });
+  it('only calls someone handsome as bong, and only where that is who they are', () => {
+    for (const s of speakers) {
+      expect(soundOf(phraseIndex(s).get('so-handsome')!)).toBe('bong song-haa nah');
+      const offered = SCENES.flatMap((x) => x.beats).flatMap((b) => repliesFor(b, s)).map((r) => r.say);
+      expect(offered.includes('so-handsome')).toBe(s.me === 'oun');
+    }
+    for (const b of SCENES.flatMap((x) => x.beats)) for (const s of speakers) expect(repliesFor(b, s).length).toBeGreaterThan(0);
   });
 });

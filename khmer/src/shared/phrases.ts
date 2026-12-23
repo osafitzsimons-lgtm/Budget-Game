@@ -60,7 +60,8 @@ const RAW: (Omit<Deck, 'phrases'> & { phrases: RawPhrase[] })[] = [
       w('pnaek', 'eyes', 'ភ្នែក|phnaek|eyes'),
       w('pukae', 'clever / good at it', 'ពូកែ|pu-kae|skilled'),
       p('so-beautiful', "You're so beautiful", ['YOU', "ស្អាត|s'aat|beautiful", 'ណាស់|nah|so']),
-      p('so-handsome', "You're so handsome", ['YOU', 'សង្ហា|song-haa|handsome', 'ណាស់|nah|so']),
+      // Always bong, whoever is speaking: it's said to a man, and the default way to address one is bong.
+      p('so-handsome', "You're so handsome", ['បង|bong|you', 'សង្ហា|song-haa|handsome', 'ណាស់|nah|so'], 'You say this to a guy, so it\'s "bong". Use "oun" only if he\'s younger than you.'),
       p('beautiful-today', 'You look beautiful today', ['ថ្ងៃនេះ|thngai-nih|today', 'YOU', "ស្អាត|s'aat|beautiful", 'ណាស់|nah|so']),
       p('smile', 'Your smile is beautiful', ['ស្នាមញញឹម|snaam nyo-nyeum|smile', 'YOU', "ស្អាត|s'aat|beautiful", 'ណាស់|nah|so']),
       p('eyes', 'Your eyes are beautiful', ['ភ្នែក|phnaek|eyes', 'YOU', "ស្អាត|s'aat|beautiful", 'ណាស់|nah|so'], 'The owner comes after the thing: "eyes you".'),
