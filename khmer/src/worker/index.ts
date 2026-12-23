@@ -72,7 +72,7 @@ async function listen(request: Request, env: Env, url: URL): Promise<Response> {
   } catch (e) {
     console.error(JSON.stringify({ event: 'listen_failed', ids, ms: Date.now() - started, error: String(e) }));
     // On the free plan Workers AI stops for the day once its allowance is gone. Trying again won't help.
-    if (/daily free allocation/i.test(String(e))) return fail(503, "The online listener has used up today's free allowance. It's back at midnight UTC. Chrome's own listener still works.");
+    if (/daily free allocation/i.test(String(e))) return fail(503, "The online listener has used up today's free allowance. It's back at midnight UTC. Until then, use Chrome on Android or a computer.");
     return fail(502, "The listener isn't answering. Try again.");
   }
 }
