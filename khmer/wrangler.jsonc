@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "niyeay",
+  "main": "./src/worker/index.ts",
+  "compatibility_date": "2026-12-22",
+  "workers_dev": true,
+  // Wrangler builds the front end (Vite → ./dist) before every deploy and local dev.
+  "build": {
+    "command": "npm run build",
+    "watch_dir": ["src/web", "src/shared", "public", "index.html"]
+  },
+  "assets": {
+    "directory": "./dist/",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Only /api/* runs Worker code. Everything else is a free static-asset request.
+    "run_worker_first": ["/api/*"]
+  },
+  // Judges speech on browsers with no Khmer recogniser of their own (every iPhone browser, Firefox).
+  "ai": { "binding": "AI" },
+  // Stops anyone burning through the account's AI allowance.
+  "ratelimits": [
+    { "name": "LISTEN_LIMIT", "namespace_id": "4801", "simple": { "limit": 40, "period": 60 } }
+  ],
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}
