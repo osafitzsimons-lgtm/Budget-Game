@@ -139,3 +139,19 @@ describe('POST /api/listen', () => {
     log.mockRestore();
   });
 });
+
+describe('paths with no file', () => {
+  const get = (path: string, headers = {}) => worker.fetch!(new Request(`https://app.test${path}`, { headers }) as never, {} as never) as Promise<Response>;
+  it('are never answered with a page a browser would keep in place of the file', async () => {
+    for (const path of ['/app/index-old.js', '/audio/gone.mp3']) {
+      const r = await get(path);
+      expect(r.status).toBe(404);
+      expect(r.headers.get('cache-control')).toBe('no-store');
+    }
+  });
+  it('send a visitor to the home page', async () => {
+    const r = await get('/learn', { 'sec-fetch-mode': 'navigate' });
+    expect(r.status).toBe(302);
+    expect(r.headers.get('location')).toBe('https://app.test/');
+  });
+});

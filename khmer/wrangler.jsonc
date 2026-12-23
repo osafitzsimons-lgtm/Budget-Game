@@ -12,8 +12,9 @@
   "assets": {
     "directory": "./dist/",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    // Only /api/* runs Worker code. Everything else is a free static-asset request.
+    // Only /api/* and files that don't exist run Worker code. Everything else is a free static-asset request.
+    // Don't set not_found_handling to "single-page-application": for a few seconds after a deploy a new page can
+    // ask for a file that hasn't arrived yet, and browsers would keep the home page in its place for a year.
     "run_worker_first": ["/api/*"]
   },
   // Judges speech on browsers with no Khmer recogniser of their own (every iPhone browser, Firefox).

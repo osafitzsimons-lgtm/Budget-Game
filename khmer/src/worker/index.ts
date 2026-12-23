@@ -59,8 +59,7 @@ async function listen(request: Request, env: Env, url: URL): Promise<Response> {
   };
   const attempt = async (target: Phrase) => {
     const file = await env.ASSETS.fetch(new URL(`/audio/${audioKey(khmerOf(target), speaker.gender)}.mp3`, url));
-    // A missing file comes back as the app's own page, not as a 404.
-    if (!file.ok || !file.headers.get('content-type')?.startsWith('audio/')) throw new Error(`no recording for ${target.id}`);
+    if (!file.ok) throw new Error(`no recording for ${target.id}`);
     const reference = `data:audio/mpeg;base64,${toBase64(new Uint8Array(await file.arrayBuffer()))}`;
     return [target.id, await assess(ask, target, reference, player)] as const;
   };
@@ -82,6 +81,8 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/listen') return listen(request, env, url);
     if (url.pathname.startsWith('/api/')) return fail(404, 'Not found.');
-    return env.ASSETS.fetch(request);
+    // Only paths with no file behind them get this far. Screens live after the #, so a wrong address goes home.
+    if (request.headers.get('sec-fetch-mode') === 'navigate') return Response.redirect(`${url.origin}/`, 302);
+    return new Response('Not found.', { status: 404, headers: { 'cache-control': 'no-store' } });
   },
 } satisfies ExportedHandler<Env>;
