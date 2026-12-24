@@ -33,7 +33,7 @@ No keys, database or secrets are needed. The microphone only works over https, w
 | How | Google turns speech into Khmer text, `src/shared/khmer.ts` compares the sounds | The Worker asks Cloudflare's `clef-omni` whether you said the same as the app's recording |
 | Cost | Free | Workers AI: about 300 tokens for a word and 800 for a line |
 
-The free Workers AI allowance (10,000 neurons a day) covers roughly 900 lines a day. After that the online listener stops until midnight UTC and says so. Each visitor is limited to 40 tries a minute.
+The free Workers AI allowance (10,000 neurons a day) covers roughly 900 lines a day. After that the online listener stops and says so. Cloudflare's docs say it resets at 00:00 UTC, but on 24 December 2026 it was still refusing two hours later with nothing used that day, and [other free accounts report the same](https://github.com/cloudflare/cloudflare-docs/issues/34137). Each visitor is limited to 40 tries a minute.
 
 Recordings are sent to Google or Cloudflare to be checked. This app doesn't store them. Progress stays in the browser.
 

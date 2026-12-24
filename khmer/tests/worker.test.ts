@@ -135,7 +135,7 @@ describe('POST /api/listen', () => {
     run.mockRejectedValueOnce(new Error('4006: you have used up your daily free allocation of 10,000 neurons'));
     const spent = await post('say=saat');
     expect(spent.status).toBe(503);
-    expect(await spent.text()).toContain('midnight UTC');
+    expect(await spent.text()).toContain('within a day');
     log.mockRestore();
   });
 });
