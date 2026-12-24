@@ -30,6 +30,15 @@ describe('grade', () => {
   it('is red all over when it was something else', () => {
     expect(grade({ score: 0.6, words: [0.9, 0.9] })).toEqual({ colour: 'red', chunkColours: ['red', 'red'] });
   });
+
+  it("doesn't blame \"nah\", which the model can't hear reliably", () => {
+    const says = ['oun', 'kro-oup', 'nah'];
+    expect(grade({ score: 0.91, words: [0.95, 0.81, 0.15] }, says).colour).toBe('green');
+    // The other words still count, and the one to work on is never "nah".
+    expect(grade({ score: 0.91, words: [0.95, 0.2, 0.15] }, says)).toEqual({ colour: 'yellow', chunkColours: ['green', 'red', 'green'] });
+    expect(grade({ score: 0.75, words: [0.95, 0.81, 0.15] }, says)).toEqual({ colour: 'yellow', chunkColours: ['green', 'yellow', 'green'] });
+    expect(grade({ score: 0.6, words: [0.95, 0.81, 0.15] }, says).colour).toBe('red');
+  });
 });
 
 describe('recordings', () => {

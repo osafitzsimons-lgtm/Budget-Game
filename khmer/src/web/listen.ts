@@ -115,7 +115,7 @@ function viaCloud(phrases: Phrase[], speaker: Speaker, on: { phase(p: Phase): vo
     if (!res.ok || !body) return problem((body as { error?: string } | null)?.error ?? "The listener isn't answering. Try again.");
     const [id, attempt] = Object.entries(body as ListenResult).sort((a, b) => b[1].score - a[1].score)[0];
     const phrase = phrases.find((ph) => ph.id === id)!;
-    return { kind: 'heard', heard: { phrase, ...grade(attempt) } };
+    return { kind: 'heard', heard: { phrase, ...grade(attempt, phrase.chunks.map((c) => c.say)) } };
   };
   return {
     outcome: run(),

@@ -50,6 +50,16 @@ Measured with the prompts in `src/worker/judge.ts` and the cut-offs in `src/shar
 
 The real-speaker rows use the overall score only, on phrases from Google's FLEURS set rather than this app's. It's weakest at spotting one wrong word in an otherwise good line.
 
+Checked live on 24 December 2026, through the deployed Worker:
+
+| Test | Green | Yellow | Red |
+|---|---|---|---|
+| All 68 lines of two words or more, synthetic voice, right | 62 | 5 | 1 |
+| 8 wrong lines | 0 | 0 | 8 |
+| 4 wrong single words | 0 | 2 | 2 |
+
+The model can't hear "nah" reliably, so its score for that word is ignored. Before that, five correct lines could never go green. The cost: leaving "nah" off the end now passes on 7 of 11 lines.
+
 ## Quiz out, Learnt and the dictionary
 
 **Quiz out** gives you the English and nothing else. Pass, and the word moves to **Learnt**. If the marker is too strict about how you spelled the sounds, "I got it right" overrules it (in Learn mode too, unless you listened to a word first).

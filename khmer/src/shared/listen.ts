@@ -26,18 +26,25 @@ export const WORD = { green: 0.72, yellow: 0.64 };
 const PART = { green: 0.55, yellow: 0.35 };
 /** ...except that one word this weak stops a line going green: usually it was left out or swapped. */
 const PART_MISSING = 0.3;
+/**
+ * Words the model can't pick out, so their scores are ignored. Measured live on 11 lines: "nah" scored
+ * .14-.65 when it was said and .04-.42 when it was left out. Judging it held five correct lines at yellow.
+ */
+const UNHEARD = new Set(['nah']);
 
-export function grade({ score, words }: Attempt): { colour: Colour; chunkColours: Colour[] } {
+/** `says` is how each word of the phrase sounds, in the same order as `words`. */
+export function grade({ score, words }: Attempt, says: string[] = []): { colour: Colour; chunkColours: Colour[] } {
   if (words.length < 2) {
     const colour = score >= WORD.green ? 'green' : score >= WORD.yellow ? 'yellow' : 'red';
     return { colour, chunkColours: [colour] };
   }
   if (score < LINE.yellow) return { colour: 'red', chunkColours: words.map(() => 'red') };
-  const weakest = Math.min(...words);
+  const judged = (i: number) => !UNHEARD.has(says[i] ?? '');
+  const weakest = Math.min(...words.filter((_, i) => judged(i)));
   if (score >= LINE.green && weakest >= PART_MISSING) return { colour: 'green', chunkColours: words.map(() => 'green') };
   return {
     colour: 'yellow',
     // Always mark the weakest word, so there's something to work on.
-    chunkColours: words.map((w) => (w < PART.yellow ? 'red' : w < PART.green || w === weakest ? 'yellow' : 'green')),
+    chunkColours: words.map((w, i) => (!judged(i) ? 'green' : w < PART.yellow ? 'red' : w < PART.green || w === weakest ? 'yellow' : 'green')),
   };
 }
